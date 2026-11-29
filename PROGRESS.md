@@ -126,4 +126,30 @@ Tanda: `[VERIFIKASI]` = belum dipastikan, `[SEMENTARA]` = nilai sementara.
 - **Selesai:** `report/laporan_2026-12-02.md` (8 bagian + Lampiran A klaim yang dikoreksi), hanya berisi fakta dari docs 01 + PROGRESS.
 - **Tanda `[ISI ZIDANE]`:** hasil build ESP32, status `ml/`, screenshot dashboard & skematik.
 
+---
+
+## 2026-11-30 (malam) — Paket lanjutan + LSTM DITUNDA
+
+- **Selesai:**
+  - `onshape/HEMS-Casing.fs` **v2**: `FeatureScript 3132` + `import ... common.fs 3132.0`;
+    memperbaiki 2 bug v1 (BASE/LID menyatu; target boolean kosong). 195 baris, kurung seimbang.
+  - `verify_all.ps1` — 5 pemeriksaan lokal sekali jalan (tes logika, kompilasi ESP32, split ML,
+    validitas flows.json, kelengkapan artefak).
+  - `firmware/wokwi/` — sketch demo logika + `diagram.json` + `bundle.ps1`;
+    **terkompilasi: 271.244 B flash (20%), 22.212 B RAM (6%)**.
+  - `MORNING_REPORT.md` — ringkasan + 3 langkah pertama.
+  - `report/laporan_2026-12-02.md` diperbarui: build **77% flash / 15% RAM**, hasil ML sintetis
+    ditandai "bukan hasil nyata", tes split lulus.
+- **KEPUTUSAN: LSTM DITUNDA** (permintaan Zidane). Kode tetap di `ml/` (tidak dihapus);
+  dashboard memakai `label_true` manual; `label_pred` kosong di laporan.
+- **Batasan yang ditemukan:** akses browser otomasi **tidak tersedia** —
+  tidak ada tool browser di sesi, tidak ada port CDP (`:9222`), Playwright/Puppeteer tidak terpasang.
+  Automasi kanvas Onshape tanpa pengawasan juga berisiko → **tidak dilakukan**.
+- **Cara menjalankan (baru):**
+  - `powershell -ExecutionPolicy Bypass -File verify_all.ps1`
+  - `powershell -ExecutionPolicy Bypass -File firmware\wokwi\bundle.ps1`
+- **[VERIFIKASI] terbuka:** apakah `HEMS-Casing.fs` v2 berjalan di Onshape akun Zidane
+  (belum bisa diuji dari sini — menunggu hasil Run).
+- **TODO berikutnya:** paste v2 di Onshape → Commit → Run; `docker compose up`; uji MQTT.
+
 | Arduino CLI (cadangan) | 1.6.0, core `esp32 3.3.12` |

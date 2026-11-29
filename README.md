@@ -26,19 +26,43 @@ PROGRESS.md status pekerjaan, asumsi, [VERIFIKASI], [SEMENTARA]
 ## Cepat mulai
 
 ```powershell
-# 1) tes logika murni (tanpa hardware, tanpa compiler host: pakai Docker)
-powershell -File firmware/test/run_native_tests.ps1
+# 0) cek semua sekaligus (5 pemeriksaan, tanpa hardware)
+powershell -ExecutionPolicy Bypass -File verify_all.ps1
 
-# 2) build firmware ESP32
+# 1) tes logika murni (tanpa hardware, tanpa compiler host: pakai Docker)
+powershell -ExecutionPolicy Bypass -File firmware/test/run_native_tests.ps1
+
+# 2) build firmware ESP32 (Arduino CLI - cepat, tanpa unduh framework)
+powershell -ExecutionPolicy Bypass -File firmware/test/build_check_arduino_cli.ps1
+
+# 2b) build via PlatformIO (butuh unduhan framework ~246 MB)
 $pio = "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe"
 & $pio run -d firmware -e esp32
 
-# 3) infrastruktur (butuh Docker Desktop)
+# 3) simulasi logika di Wokwi (online, tanpa hardware)
+powershell -ExecutionPolicy Bypass -File firmware/wokwi/bundle.ps1
+#    lalu ikuti firmware/wokwi/README.md
+
+# 4) infrastruktur (butuh Docker Desktop + file .env)
 cd infra; copy .env.example .env; docker compose up -d
 
-# 4) pipeline ML (data sintetis)
-python -m venv .venv; .\.venv\Scripts\pip install -r ml\requirements.txt
+# 5) pipeline ML (data sintetis)
+python -m venv ml/.venv; ml\.venv\Scripts\pip install -r ml\requirements.txt
+ml\.venv\Scripts\python ml\run_pipeline.py
 ```
+
+## Status singkat
+
+| Bagian | Status |
+|---|---|
+| Firmware v3 | ✅ 13 tes lulus · build ESP32 77% flash / 15% RAM |
+| Infra (Mosquitto/MySQL/Node-RED) | ✅ siap · ⏳ belum `docker compose up` |
+| Node-RED | ✅ 94 node / 8 tab · ⏳ belum diuji ke broker |
+| ML (LSTM) | ⏸️ **DITUNDA** · pipeline jalan di data sintetis |
+| Proteus | ⏳ netlist siap · skematik belum digambar |
+| Onshape casing | ⏳ FeatureScript v2 siap paste (`onshape/HEMS-Casing.fs`) |
+
+> Status terbaru & langkah berikutnya: **`MORNING_REPORT.md`** · riwayat kerja: **`PROGRESS.md`**.
 
 ## Prinsip kerja
 

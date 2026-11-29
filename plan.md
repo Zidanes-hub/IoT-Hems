@@ -1,5 +1,11 @@
 # PLAN — Smart Plug IoT HEMS Anak Kos
 
+> ## ⚠️ STATUS (30 Nov 2026)
+> **Dokumen ini SUDAH DIGANTIKAN** oleh paket `docs/claude-rule/` (v4.2). Acuan kerja sekarang: `PROGRESS.md`.
+> **LSTM (Pilar C): DITUNDA** atas permintaan Zidane. Kode tetap ada di `ml/` dan masih bisa dijalankan,
+> tetapi tidak dikerjakan sampai ada instruksi baru. Dashboard memakai `label_true` manual.
+> Lihat `MORNING_REPORT.md` untuk status terkini + langkah berikutnya.
+
 > **Versi 1.0 · 29 November 2026**
 > **Pemilik**: Zidane Surya Nugraha (NIM 607022400036) · **Anggota**: Doni Rizky Alberto Purba (NIM 607022400081) · D3TK-48-GAB 01
 > **Mata kuliah**: Internet of Things & Sistem Tertanam (Embedded)
