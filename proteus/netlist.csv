@@ -1,0 +1,42 @@
+net,dari,ke,catatan
+L_IN,ALTERNATOR.L,F1.1,fase masuk
+L_F,F1.2,RV1.1,fuse fase 10 A (proteksi primer)
+L_F,RV1.1,PZEM.L_IN,MOV melintang L-N setelah fuse
+L_F,PZEM.L_IN,F3.1,catu HLK (jalur turunan)
+N_IN,ALTERNATOR.N,F2.1,netral masuk
+N_F,F2.2,RV1.2,fuse netral 10 A (wajib, steker bisa terbalik)
+N_F,RV1.2,PZEM.N,PZEM sisi netral
+N_F,PZEM.N,K1B.COM,kontak relay kutub netral
+N_F,K1B.COM,F3.2,balik catu HLK
+L_M,PZEM.L_OUT,K1A.COM,PZEM seri di fase sebelum relay
+L_OUT,K1A.NO,LAMP.1,kontak relay fase
+N_OUT,K1B.NO,LAMP.2,kontak relay netral
+PE,masukan.terminal,keluaran.terminal,PE LURUS - tidak melewati relay/fuse/PZEM
++5V,PS1.HLK,D1.A,dioda Schottky OR-ing (5 V HLK vs USB)
++5V,D1.K,ESP32.VIN,rel 5 V
++5V,D1.K,koil_relay.VCC,koil relay 2 kanal dipicu bersamaan
++5V,D1.K,PZEM.5V,sisi TTL PZEM
++5V,D1.K,BUZZER.VCC,buzzer aktif
+GND,PS1.GND,ESP32.GND,ground bersama zona LV
+RELAY_DRV,GPIO26,R1.1,lewat R 1 kOhm
+RELAY_DRV,R1.2,Q1.B,basis NPN 2N2222
+RELAY_DRV,Q1.C,koil_relay.GND,kolektor ke koil
+FLYBACK,D1F.K,koil_relay.GND,dioda 1N4007 paralel koil
+FLYBACK,D1F.A,+5V,anoda ke +5V (katoda ke kolektor/koil)
+UART_PZEM_TX,PZEM.TX,RD1.1,pembagi 10k/20k
+UART_PZEM_TX,RD1.2,GPIO16,ke RX2 ESP32
+UART_PZEM_TX,RD2.1,GND,resistor 20k ke GND
+UART_PZEM_RX,GPIO17,PZEM.RX,3,3 V ke 5 V (umumnya masih terbaca)
+I2C_SDA,GPIO21,OLED.SDA,pull-up internal modul
+I2C_SCL,GPIO22,OLED.SCL,
+LED_WIFI,GPIO18,R_LED1.1,resistor 330 Ohm
+LED_WIFI,R_LED1.2,LED_BIRU.A,katoda ke GND
+LED_ALARM,GPIO19,R_LED2.1,resistor 330 Ohm
+LED_ALARM,R_LED2.2,LED_MERAH.A,katoda ke GND
+LED_PWR,3V3,R_LED3.1,resistor 330 Ohm
+LED_PWR,R_LED3.2,LED_HIJAU.A,selalu menyala
+BTN,GPIO4,SW1.1,INPUT_PULLUP
+BTN,SW1.2,GND,falling edge
+BUZ,GPIO25,R2.1,resistor 1 kOhm
+BUZ,R2.2,Q2.B,transistor NPN
+BUZ,Q2.C,BUZZER.GND,kolektor ke buzzer

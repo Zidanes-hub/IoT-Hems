@@ -1,0 +1,13 @@
+# ml/requirements.txt — dependensi pipeline LSTM
+# Pasang di venv lokal:  python -m venv .venv && .venv\Scripts\pip install -r requirements.txt
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+matplotlib>=3.8
+joblib>=1.3
+paho-mqtt>=2.0
+pymysql>=1.1
+
+# LSTM memakai PyTorch (CPU). Berat (~200 MB). Bila tidak dipasang,
+# run_pipeline.py otomatis melewati bagian LSTM dan tetap menjalankan baseline.
+torch>=2.2

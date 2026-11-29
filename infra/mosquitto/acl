@@ -1,0 +1,20 @@
+# acl — hak akses topik (docs 06 §1)
+# Format: baris "user <nama>" lalu daftar topik.
+# CATATAN: Mosquitto mengecek ACL dari atas ke bawah, baris pertama yang cocok dipakai.
+
+user esp32_plug01
+topic write hems/zidane-doni/plug01/telemetry
+topic write hems/zidane-doni/plug01/status
+topic write hems/zidane-doni/plug01/alarm
+topic write hems/zidane-doni/plug01/event
+topic write hems/zidane-doni/plug01/lwt
+topic read  hems/zidane-doni/plug01/cmd
+topic read  hems/zidane-doni/plug01/config
+topic read  hems/zidane-doni/plug01/device
+
+user nodered
+topic readwrite hems/zidane-doni/#
+
+# viewer = akses BACA saja (mis. Pak Simon), tidak boleh publish
+user viewer
+topic read hems/zidane-doni/#

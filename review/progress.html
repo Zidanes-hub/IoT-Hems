@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEMS — Live Progress</title>
+<style>
+  :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2430;--line:#2a333f;--txt:#e6edf3;--dim:#8b949e;
+        --ok:#3fb950;--todo:#d29922;--block:#f85149;--accent:#58a6ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14.5px/1.55 "Segoe UI",system-ui,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 22px 70px}
+  header{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+  .eyebrow{color:var(--accent);font-size:11.5px;letter-spacing:.15em;text-transform:uppercase;font-weight:700}
+  h1{margin:6px 0 4px;font-size:25px}
+  .sub{color:var(--dim);font-size:12.5px}
+  .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ok)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 1.6s infinite}
+  @keyframes p{0%,100%{opacity:1}50%{opacity:.25}}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+  .kv div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kv span{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+  .kv b{display:block;font-size:16px;margin-top:5px}
+  .bar-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:6px 0 22px}
+  .bar{height:18px;background:#0b0f14;border-radius:9px;overflow:hidden;display:flex;border:1px solid var(--line)}
+  .bar i{display:block;height:100%}
+  .bar .d{background:linear-gradient(90deg,#2ea043,#3fb950)}
+  .bar .t{background:linear-gradient(90deg,#9e6a03,#d29922)}
+  .bar .b{background:linear-gradient(90deg,#8e1f1c,#f85149)}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--dim)}
+  .legend b{color:var(--txt)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .card h2 em{font-style:normal;color:var(--dim);font-size:11.5px;font-weight:400}
+  .item{display:flex;gap:9px;padding:7px 0;border-bottom:1px dashed #232b36;font-size:13px}
+  .item:last-child{border-bottom:0}
+  .pill{flex:0 0 auto;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;height:19px;line-height:15px}
+  .pill.done{background:#12341f;color:var(--ok);border:1px solid #1c5a30}
+  .pill.todo{background:#3a2c0c;color:var(--todo);border:1px solid #5c4410}
+  .pill.blocked{background:#3d1513;color:var(--block);border:1px solid #6e2320}
+  .item .txt b{font-weight:600}
+  .item .txt em{display:block;font-style:normal;color:var(--dim);font-size:11.5px}
+  .next{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px 18px;margin-top:22px}
+  .next h2{margin:0 0 8px;font-size:14px;color:var(--accent)}
+  .next ol{margin:0;padding-left:20px;font-size:13.5px}
+  .next li{margin:5px 0}
+  .warn{background:#3d1513;border:1px solid #6e2320;color:#ffb4b0;padding:10px 14px;border-radius:8px;font-size:12.5px;margin:12px 0;display:none}
+  .foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:11.5px}
+  code{background:#0b0f14;border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-size:11.5px;color:#a5d6ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Live project monitor · auto-refresh 5 detik</div>
+    <h1>Smart Plug IoT HEMS — Progress Board</h1>
+    <div class="sub" id="meta">memuat…</div>
+    <div style="margin-top:8px"><span class="live"><span class="dot"></span><span id="liveTxt">terhubung</span></span></div>
+  </header>
+
+  <div class="warn" id="warn"></div>
+  <div class="kv" id="kv"></div>
+
+  <div class="bar-wrap">
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin-bottom:8px">
+      <span>Progres keseluruhan</span><b id="pct" style="color:var(--txt)">–</b>
+    </div>
+    <div class="bar" id="bar"><i class="d" style="width:0"></i><i class="t" style="width:0"></i><i class="b" style="width:0"></i></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="grid" id="groups"></div>
+
+  <div class="next">
+    <h2>5 aksi berikutnya</h2>
+    <ol id="nextList"></ol>
+  </div>
+
+  <div class="foot">
+    Sumber data: <code>status.json</code> · Halaman: <code>review/progress.html</code> ·
+    Server lokal: <code>python -m http.server 8080 --directory "D:\IoT Embedded"</code><br>
+    Hentikan server: <code>Get-Process python | Stop-Process</code>
+  </div>
+</div>
+
+<script>
+const SRC = '../status.json';
+function pillClass(s){ return s==='done'?'done':(s==='blocked'?'blocked':'todo'); }
+function pillText(s){ return s==='done'?'SELESAI':(s==='blocked'?'TERKUNCI':'BELUM'); }
+
+function render(d){
+  document.getElementById('meta').textContent =
+    d.project + ' · diperbarui ' + new Date(d.updated).toLocaleString('id-ID');
+
+  document.getElementById('kv').innerHTML = d.kv.map(function(x){
+    return '<div><span>' + x.k + '</span><b>' + x.v + '</b></div>';
+  }).join('');
+
+  var done=0, todo=0, block=0, total=0;
+  d.groups.forEach(function(g){
+    g.items.forEach(function(i){
+      total++;
+      if(i.s==='done') done++;
+      else if(i.s==='blocked') block++;
+      else todo++;
+    });
+  });
+  var pd = done/total*100, pt = todo/total*100, pb = block/total*100;
+  var bar = document.getElementById('bar').children;
+  bar[0].style.width = pd + '%';
+  bar[1].style.width = pt + '%';
+  bar[2].style.width = pb + '%';
+  document.getElementById('pct').textContent =
+    Math.round(pd) + '%  (' + done + '/' + total + ' item selesai)';
+  document.getElementById('legend').innerHTML =
+    '<span><b style="color:var(--ok)">&#9632;</b> selesai: <b>' + done + '</b></span>' +
+    '<span><b style="color:var(--todo)">&#9632;</b> belum: <b>' + todo + '</b></span>' +
+    '<span><b style="color:var(--block)">&#9632;</b> terkunci/menunggu: <b>' + block + '</b></span>';
+
+  document.getElementById('groups').innerHTML = d.groups.map(function(g){
+    var dn = g.items.filter(function(i){ return i.s==='done'; }).length;
+    var rows = g.items.map(function(i){
+      return '<div class="item">' +
+        '<span class="pill ' + pillClass(i.s) + '">' + pillText(i.s) + '</span>' +
+        '<span class="txt"><b>' + i.n + '</b><em>' + (i.d||'') + '</em></span>' +
+      '</div>';
+    }).join('');
+    return '<div class="card"><h2>' + g.name + '<em>' + dn + '/' + g.items.length + '</em></h2>' + rows + '</div>';
+  }).join('');
+
+  document.getElementById('nextList').innerHTML = d.next.map(function(n){
+    return '<li>' + n + '</li>';
+  }).join('');
+}
+
+var fails = 0;
+function tick(){
+  fetch(SRC + '?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(d){
+      render(d);
+      fails = 0;
+      document.getElementById('liveTxt').textContent =
+        'terhubung · ' + new Date().toLocaleTimeString('id-ID');
+      document.getElementById('warn').style.display = 'none';
+    })
+    .catch(function(){
+      fails++;
+      document.getElementById('liveTxt').textContent = 'gagal refresh (' + fails + ')';
+      var w = document.getElementById('warn');
+      w.style.display = 'block';
+      w.innerHTML = '<b>Tidak bisa membaca status.json.</b> Buka halaman lewat server lokal:<br>' +
+        '<code>http://127.0.0.1:8080/review/progress.html</code><br>' +
+        'Jalankan server di PowerShell:<br>' +
+        '<code>python -m http.server 8080 --directory "D:\\IoT Embedded"</code>';
+    });
+}
+tick();
+setInterval(tick, 5000);
+
+</script>
+</body>
+</html>

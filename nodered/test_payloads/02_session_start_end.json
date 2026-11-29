@@ -1,0 +1,13 @@
+{
+  "_keterangan": "Event sesi: mulai lalu selesai. Kirim berurutan ke topik /event.",
+  "event_start": {
+    "ts": 1764547200,
+    "type": "session_start",
+    "detail": { "label": "charger_hp" }
+  },
+  "event_end": {
+    "ts": 1764550800,
+    "type": "session_end",
+    "detail": { "kwh": 0.0212, "rp": 30.63 }
+  }
+}

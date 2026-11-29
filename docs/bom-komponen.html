@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BOM Komponen — Smart Plug IoT HEMS</title>
+<style>
+  @page { size: A4; margin: 14mm 11mm 14mm 11mm; }
+  *{box-sizing:border-box}
+  body{font:10pt/1.45 "Segoe UI",Arial,sans-serif;color:#111;margin:0;background:#fff}
+  h1{font-size:19pt;margin:0 0 4px;color:#0b3a66}
+  h2{font-size:12.5pt;margin:18px 0 6px;padding-bottom:4px;border-bottom:2px solid #0b3a66;color:#0b3a66}
+  .sub{font-size:9pt;color:#555;margin:0 0 10px}
+  .meta{font-size:8.8pt;color:#444;border:1px solid #cfd8e3;background:#f6f9fc;padding:8px 10px;border-radius:5px;margin:8px 0 12px}
+  table{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:8.9pt}
+  th{background:#0b3a66;color:#fff;text-align:left;padding:5px 6px;font-weight:600;font-size:8.6pt}
+  td{border:1px solid #cfd8e3;padding:4px 6px;vertical-align:top}
+  tr{page-break-inside:avoid}
+  tbody tr:nth-child(even) td{background:#f7fafc}
+  .num{text-align:center;white-space:nowrap}
+  .rp{text-align:right;white-space:nowrap}
+  .ok{color:#0a7c33;font-weight:700}
+  .buy{color:#b45309;font-weight:700}
+  .box{border:1px solid #cfd8e3;border-radius:6px;padding:9px 11px;margin:8px 0;background:#fbfcfe;page-break-inside:avoid}
+  .warn{border-left:4px solid #c1121f;background:#fff5f5}
+  ul{margin:4px 0 6px 18px;padding:0}
+  li{margin:2px 0}
+  code{background:#eef2f7;padding:0 3px;border-radius:3px;font-size:8.6pt}
+  .pb{page-break-before:always}
+  .foot{margin-top:14px;font-size:8.2pt;color:#666;border-top:1px solid #cfd8e3;padding-top:6px}
+</style>
+</head>
+<body>
+
+<h1>Daftar Komponen (BOM) — Smart Plug IoT HEMS Anak Kos</h1>
+<p class="sub">Rancang Bangun Smart Plug IoT Berbasis ESP32 dan Node-RED: Manajemen Energi &amp; Proteksi Standby Power Perangkat Anak Kos</p>
+
+<div class="meta">
+  <b>Tim:</b> Zidane Surya Nugraha (607022400036) · Doni Rizky Alberto Purba (607022400081) — D3TK-48-GAB 01<br>
+  <b>Mata kuliah:</b> Internet of Things &amp; Sistem Tertanam (Embedded) &nbsp;|&nbsp; <b>Versi:</b> 1.0 · 29 Nov 2026 &nbsp;|&nbsp; <b>Status:</b> Rencana B (tanpa PCB custom)
+</div>
+
+<h2>Ringkasan proyek (untuk teman tim)</h2>
+<div class="box">
+  <p style="margin:0 0 5px">Smart plug <i>pass-through</i> berbasis <b>ESP32 DevKit 30-pin</b> yang:</p>
+  <ul style="margin-bottom:5px">
+    <li><b>Pilar A — sadar biaya:</b> PZEM-004T mengukur daya → kWh → <b>Rp</b> (OLED 1,3" + dashboard Node-RED).</li>
+    <li><b>Pilar B — hemat otomatis:</b> relay memutus beban saat standby terdeteksi (ambang + timer dari dashboard).</li>
+    <li><b>Pilar C — pengenalan perangkat:</b> pola daya diklasifikasi LSTM (di laptop/Colab, bukan di ESP32).</li>
+    <li><b>Keselamatan:</b> fuse 10 A (proteksi primer) + trip overcurrent bertunda (firmware) + MOV.</li>
+  </ul>
+  <p style="margin:0"><b>Alur data:</b> PZEM → ESP32 → MQTT (broker kampus) → Node-RED → MySQL (kampus) → dashboard &amp; LSTM.</p>
+</div>
+
+<h2>A. Sudah dimiliki (jangan dibeli lagi)</h2>
+<table>
+<thead><tr><th class="num">No</th><th>Komponen</th><th>Spesifikasi kunci</th><th class="num">Qty</th><th class="num">Status</th><th>Fungsi</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><b>ESP32 DevKit</b></td><td>30-pin, modul <b>WROOM-32</b> (bukan WROVER), USB micro/Type-C</td><td class="num">1</td><td class="num ok">ADA</td><td>Mikrokontroler utama</td></tr>
+<tr><td class="num">2</td><td>ESP32-S3 (cadangan)</td><td>N16R8 — GPIO22–25 &amp; 35–37 terpakai PSRAM</td><td class="num">1</td><td class="num ok">ADA</td><td>Cadangan, bukan target utama</td></tr>
+</tbody>
+</table>
+
+<h2>B. Kontrol &amp; tampilan</h2>
+<table>
+<thead><tr><th class="num">No</th><th>Komponen</th><th>Spesifikasi kunci</th><th class="num">Qty</th><th class="num">Estimasi</th><th class="num">Status</th><th>Fungsi / catatan</th></tr></thead>
+<tbody>
+<tr><td class="num">3</td><td><b>OLED 1,3" I2C</b></td><td>128×64, chip <b>SH1106</b> (umum di 1,3"), alamat 0x3C</td><td class="num">1</td><td class="rp">35–50 rb</td><td class="num buy">BELI</td><td>Tampilan daya, Rp sesi, status. <b>Bukan</b> 0,96"</td></tr>
+<tr><td class="num">4</td><td>LED 5 mm merah</td><td>Alarm / trip</td><td class="num">1</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Indikator alarm</td></tr>
+<tr><td class="num">5</td><td>LED 5 mm biru</td><td>Status WiFi/MQTT</td><td class="num">1</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Indikator jaringan</td></tr>
+<tr><td class="num">6</td><td>LED 5 mm hijau</td><td>Power</td><td class="num">1</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Indikator catu</td></tr>
+<tr><td class="num">7</td><td>Resistor 330 Ω</td><td>1/4 W</td><td class="num">3</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Pembatas arus LED</td></tr>
+<tr><td class="num">8</td><td>Resistor 1 kΩ</td><td>1/4 W</td><td class="num">2</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Basis NPN (relay &amp; buzzer)</td></tr>
+<tr><td class="num">9</td><td>Resistor 10 kΩ</td><td>1/4 W</td><td class="num">1</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Pembagi tegangan jalur PZEM TX</td></tr>
+<tr><td class="num">10</td><td>Resistor 20 kΩ</td><td>1/4 W</td><td class="num">1</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Pembagi tegangan jalur PZEM TX</td></tr>
+<tr><td class="num">11</td><td>Tombol tekan panel</td><td>12 mm, momentary, ke GND</td><td class="num">1</td><td class="rp">3 rb</td><td class="num buy">BELI</td><td>Reset alarm / toggle relay</td></tr>
+<tr><td class="num">12</td><td>Buzzer aktif 5 V</td><td>Aktif (bukan piezo pasif)</td><td class="num">1</td><td class="rp">3 rb</td><td class="num buy">BELI</td><td>Alarm audible</td></tr>
+<tr><td class="num">13</td><td>Transistor NPN</td><td><b>2N2222</b> atau BC547</td><td class="num">2</td><td class="rp">±1 rb</td><td class="num buy">BELI</td><td>Driver relay &amp; buzzer</td></tr>
+<tr><td class="num">14</td><td><b>Relay 1 channel 5 V</b></td><td>10 A 250 VAC, modul ber-optocoupler; <b>cek aktif-low/aktif-high</b></td><td class="num">1</td><td class="rp">10–15 rb</td><td class="num buy">BELI</td><td>Pemutus beban 220 V</td></tr>
+<tr><td class="num">15</td><td>Dioda 1N4007</td><td>1000 V 1 A</td><td class="num">2</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Flyback koil relay + cadangan</td></tr>
+<tr><td class="num">16</td><td>Header female 2,54 mm</td><td>15 pin × 2 baris</td><td class="num">2</td><td class="rp">5 rb</td><td class="num buy">BELI</td><td>Socket ESP32 (jangan solder langsung)</td></tr>
+</tbody>
+</table>
+
+<h2>C. Pengukuran &amp; catu daya</h2>
+<table>
+<thead><tr><th class="num">No</th><th>Komponen</th><th>Spesifikasi kunci</th><th class="num">Qty</th><th class="num">Estimasi</th><th class="num">Status</th><th>Fungsi / catatan</th></tr></thead>
+<tbody>
+<tr><td class="num">17</td><td><b>PZEM-004T v3.0</b></td><td><b>Varian 10 A</b> (batas total ±2.200 W). Versi 100 A memakai CT terpisah</td><td class="num">1</td><td class="rp">60–85 rb</td><td class="num buy"><b>BELI - PRIORITAS</b></td><td>Sensor V/I/P/PF/frekuensi/energi. <b>Waktu tunggu paling lama → pesan hari ini</b></td></tr>
+<tr><td class="num">18</td><td><b>HLK-PM01</b></td><td>220 VAC → 5 V, <b>3 W</b>. Alternatif aman: <b>HLK-5M05</b> (5 W)</td><td class="num">1</td><td class="rp">25–40 rb</td><td class="num buy">BELI</td><td>Catu internal. PERHATIAN: ESP32 saat WiFi TX bisa ±500 mA → 3 W (600 mA) <b>mepet</b>; 5 W lebih aman</td></tr>
+<tr><td class="num">19</td><td>Dioda 1N5819</td><td>Schottky 40 V 1 A</td><td class="num">1</td><td class="rp">±1 rb</td><td class="num buy">BELI</td><td>Proteksi polaritas / sumber ganda</td></tr>
+<tr><td class="num">20</td><td>Kapasitor elektrolit 100 µF</td><td>16 V</td><td class="num">1</td><td class="rp">±1 rb</td><td class="num buy">BELI</td><td>Buffer arus lonjakan WiFi</td></tr>
+<tr><td class="num">21</td><td>Kapasitor keramik 100 nF</td><td>50 V</td><td class="num">2</td><td class="rp">±500</td><td class="num buy">BELI</td><td>Decoupling</td></tr>
+</tbody>
+</table>
+
+<h2>D. Proteksi &amp; terminasi sisi AC</h2>
+<table>
+<thead><tr><th class="num">No</th><th>Komponen</th><th>Spesifikasi kunci</th><th class="num">Qty</th><th class="num">Estimasi</th><th class="num">Status</th><th>Fungsi / catatan</th></tr></thead>
+<tbody>
+<tr><td class="num">22</td><td>Fuse holder 5×20 mm</td><td><b>Tertutup</b> (bukan terbuka), panel/PCB mount</td><td class="num">3</td><td class="rp">12 rb</td><td class="num buy">BELI</td><td>F1 fase, F2 netral, F3 (1 A) catu</td></tr>
+<tr><td class="num">23</td><td>Fuse 10 A</td><td>5×20 mm, 250 V</td><td class="num">3</td><td class="rp">4 rb</td><td class="num buy">BELI</td><td>2 terpasang + 1 cadangan</td></tr>
+<tr><td class="num">24</td><td>Fuse 1 A</td><td>5×20 mm</td><td class="num">1</td><td class="rp">±1 rb</td><td class="num buy">BELI</td><td>Proteksi sisi catu/logika</td></tr>
+<tr><td class="num">25</td><td><b>MOV 14D471K</b></td><td>Varistor 470 V (14 mm)</td><td class="num">1</td><td class="rp">3 rb</td><td class="num buy">BELI</td><td>Menahan spike surja (paralel setelah fuse)</td></tr>
+<tr><td class="num">26</td><td>Terminal block 5,08 mm</td><td>3 kutub, PCB mount</td><td class="num">2</td><td class="rp">6 rb</td><td class="num buy">BELI</td><td>IN dan OUT sisi 220 V</td></tr>
+<tr><td class="num">27</td><td>Wago 221</td><td>3-way (atau 5-way)</td><td class="num">2</td><td class="rp">20 rb</td><td class="num buy">BELI</td><td>Sambungan fase/netral/PE tanpa solder</td></tr>
+<tr><td class="num">28</td><td>Ferrule (skun pin)</td><td>1,0 &amp; 1,5 mm²</td><td class="num">1 set</td><td class="rp">15 rb</td><td class="num buy">BELI</td><td>Ujung kabel serabut rapi (wajib)</td></tr>
+</tbody>
+</table>
+
+<h2>E. Kabel, mekanik &amp; perakitan</h2>
+<table>
+<thead><tr><th class="num">No</th><th>Komponen</th><th>Spesifikasi kunci</th><th class="num">Qty</th><th class="num">Estimasi</th><th class="num">Status</th><th>Fungsi / catatan</th></tr></thead>
+<tbody>
+<tr><td class="num">29</td><td>Steker Schuko siku</td><td>3 pin (L/N/PE), hitam</td><td class="num">1</td><td class="rp">20 rb</td><td class="num buy">BELI</td><td>Masukan listrik</td></tr>
+<tr><td class="num">30</td><td>Kabel 3 inti</td><td>1,0–1,5 mm², ±1 m (cokelat/biru/hijau-kuning)</td><td class="num">1</td><td class="rp">15 rb</td><td class="num buy">BELI</td><td>Kabel utama</td></tr>
+<tr><td class="num">31</td><td>Kabel serabut</td><td>0,75 mm², 3 warna</td><td class="num">3 m</td><td class="rp">6 rb</td><td class="num buy">BELI</td><td>Wiring internal</td></tr>
+<tr><td class="num">32</td><td>Cable gland PG11</td><td>Sesuai diameter kabel</td><td class="num">2</td><td class="rp">8 rb</td><td class="num buy">BELI</td><td>Strain relief (kabel tidak tertarik)</td></tr>
+<tr><td class="num">33</td><td>Heat shrink set</td><td>Berbagai ukuran</td><td class="num">1</td><td class="rp">10 rb</td><td class="num buy">BELI</td><td>Isolasi sambungan</td></tr>
+<tr><td class="num">34</td><td>Spiral wrap / cable tie</td><td>—</td><td class="num">1</td><td class="rp">10 rb</td><td class="num buy">BELI</td><td>Kerapian</td></tr>
+<tr><td class="num">35</td><td>Perfboard</td><td>10×15 cm, double-side</td><td class="num">2</td><td class="rp">24 rb</td><td class="num buy">BELI</td><td>Board prototipe (Rencana B)</td></tr>
+<tr><td class="num">36</td><td>Standoff M3 + baut</td><td>Set</td><td class="num">1</td><td class="rp">10 rb</td><td class="num buy">BELI</td><td>Pemasangan board &amp; casing</td></tr>
+<tr><td class="num">37</td><td>Kabel jumper</td><td>Male-female</td><td class="num">1 set</td><td class="rp">10 rb</td><td class="num buy">BELI</td><td>Uji awal</td></tr>
+</tbody>
+</table>
+
+<h2>F. Stopkontak &amp; casing — <span style="color:#b45309">menunggu keputusan</span></h2>
+<div class="box" style="border-left:4px solid #b45309;background:#fffbf0">
+  <b>Status:</b> casing masih tahap riset. Dua opsi yang masih hidup:
+  <ul style="margin-bottom:4px">
+    <li><b>Opsi 1 — "satu bodi" (model 3D sekarang):</b> 233 × 108 × 49,6 mm, PCB 112 × 84 mm, terminal IN/OUT + kabel &amp; steker, ada <i>sekat</i> zona AC/LV.</li>
+    <li><b>Opsi 2 — ringkas/pass-through:</b> ±78 × 60 × 40 mm, soket EU Type F di depan, steker di belakang. PCB harus didesain ulang jauh lebih kecil.</li>
+  </ul>
+  <b>Aturan:</b> jangan membeli/mencetak casing sebelum stopkontak dibeli dan diukur (dimensi + jarak lubang baut).
+</div>
+<table>
+<thead><tr><th class="num">No</th><th>Komponen</th><th>Spesifikasi kunci</th><th class="num">Qty</th><th class="num">Estimasi</th><th class="num">Status</th><th>Fungsi / catatan</th></tr></thead>
+<tbody>
+<tr><td class="num">38</td><td><b>Stopkontak Schneider</b> + doos</td><td>Outbow hitam, 10–16 A, <b>ukur sendiri</b> (Type F/C)</td><td class="num">1</td><td class="rp">30–50 rb</td><td class="num buy"><b>BELI - PRIORITAS</b></td><td>Beban keluar + penentu dimensi casing</td></tr>
+<tr><td class="num">39</td><td>Casing</td><td>Cetak 3D (PETG/ABS) atau kotak ABS jadi</td><td class="num">1</td><td class="rp">TBD</td><td class="num">RISET</td><td>Menunggu O1 &amp; hasil ukur</td></tr>
+</tbody>
+</table>
+
+<h2>G. Alat &amp; keselamatan (bukan bagian rangkaian)</h2>
+<table>
+<thead><tr><th class="num">No</th><th>Alat</th><th>Spesifikasi</th><th class="num">Estimasi</th><th class="num">Status</th><th>Kenapa perlu</th></tr></thead>
+<tbody>
+<tr><td class="num">40</td><td><b>Watt meter plug-in</b></td><td>Digital, resolusi 0,1 W</td><td class="rp">45–70 rb</td><td class="num buy"><b>BELI - WAJIB</b></td><td><b>Pembanding akurasi PZEM</b> — satu-satunya bukti sah untuk laporan</td></tr>
+<tr><td class="num">41</td><td>Multimeter</td><td>Digital, ACV/ACA</td><td class="rp">60–150 rb</td><td class="num">CEK PUNYA?</td><td>Verifikasi tegangan/arus &amp; kontinuitas</td></tr>
+<tr><td class="num">42</td><td>Jangka sorong</td><td>Digital 150 mm</td><td class="rp">60–120 rb</td><td class="num">CEK PUNYA?</td><td>Ukur header ESP32 &amp; stopkontak (footprint PCB)</td></tr>
+<tr><td class="num">43</td><td>Solder + timah + flux</td><td>60 W, timah 0,8 mm</td><td class="rp">80 rb</td><td class="num">CEK PUNYA?</td><td>Perakitan perfboard</td></tr>
+<tr><td class="num">44</td><td>Crimper ferrule</td><td>0,5–1,5 mm²</td><td class="rp">70–100 rb</td><td class="num buy">BELI</td><td>Wajib untuk sambungan 220 V yang benar</td></tr>
+<tr><td class="num">45</td><td>Wire stripper + tang potong + obeng kecil</td><td>Set</td><td class="rp">60 rb</td><td class="num">CEK PUNYA?</td><td>Perakitan &amp; wiring</td></tr>
+<tr><td class="num">46</td><td>Power strip bersekring / MCB-RCD</td><td>—</td><td class="rp">50–90 rb</td><td class="num buy">BELI</td><td><b>Keselamatan saat uji</b> (sumber yang bisa diputus cepat)</td></tr>
+<tr><td class="num">47</td><td>Tespen</td><td>—</td><td class="rp">15 rb</td><td class="num buy">BELI</td><td>Cek fase sebelum menyentuh</td></tr>
+<tr><td class="num">48</td><td>Lampu 5 W + kabel USB-C</td><td>Beban uji terkecil</td><td class="rp">20 rb</td><td class="num buy">BELI</td><td>Uji pertama sisi AC</td></tr>
+</tbody>
+</table>
+
+<h2>Ringkasan anggaran (estimasi pasar Nov 2026)</h2>
+<table>
+<thead><tr><th>Kelompok</th><th class="num">Estimasi</th><th>Catatan</th></tr></thead>
+<tbody>
+<tr><td><b>BOM komponen inti</b> (A–F, kecuali casing)</td><td class="num"><b>Rp 340.000 – 420.000</b></td><td>sudah termasuk PZEM, HLK, OLED, relay, fuse, MOV, Wago, stopkontak</td></tr>
+<tr><td>Alat &amp; keselamatan (G)</td><td class="num">Rp 400.000 – 555.000</td><td>bisa turun bila multimeter/jangka sorong/solder sudah punya</td></tr>
+<tr><td>Casing</td><td class="num">TBD</td><td>menunggu keputusan O1</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+  <b>Catatan penting soal anggaran:</b> angka di dokumen lama (Rp 200.000 / Rp 250.000–390.000 / ±Rp 300.000) <b>tidak konsisten</b> dan tidak memasukkan PZEM + stopkontak. Gunakan satu angka final = <b>jumlah harga barang yang benar-benar dibeli</b> (simpan struk). Semua harga di atas adalah <b>estimasi</b>, wajib diverifikasi saat membeli.
+</div>
+
+<h2>Catatan teknis hasil pemeriksaan (penting untuk pemesanan)</h2>
+<div class="box">
+  <ul>
+    <li><b>ESP32 harus WROOM-32, bukan WROVER.</b> WROVER memakai GPIO16/17 untuk PSRAM — padahal dua pin itu dipakai UART PZEM. Cek tulisan di perisai logam.</li>
+    <li><b>OLED 1,3" umumnya chip SH1106</b>, bukan SSD1306. Library berbeda (<code>Adafruit SH110X</code> vs <code>SSD1306</code>). Cek sebelum menulis firmware.</li>
+    <li><b>PZEM-004T v3.0 versi 10 A membatasi seluruh colokan ke 10 A (±2.200 W).</b> Bila perlu daya lebih, pakai versi 100 A (dengan CT).</li>
+    <li><b>HLK-PM01 hanya 3 W (600 mA @5 V)</b> — ESP32 saat transmisi WiFi bisa menarik ±500 mA. Untuk keamanan, pilih <b>HLK-5M05 (5 W)</b> bila stok tersedia.</li>
+    <li><b>Level tegangan PZEM → ESP32:</b> TX PZEM 5 V, ESP32 3,3 V → wajib <b>pembagi 10 kΩ / 20 kΩ</b> atau level shifter. Tanpa ini GPIO bisa rusak.</li>
+    <li><b>Relay modul murah umumnya aktif-LOW</b> (IN=LOW → relay ON) dan sudah punya optocoupler + flyback. Bila beli relay modul, transistor + dioda tambahan tidak diperlukan; bila beli relay kosong, driver NPN wajib.</li>
+    <li><b>Fuse 10 A adalah proteksi primer.</b> Trip overcurrent di firmware hanya proteksi sekunder (bertunda), bukan pengganti fuse.</li>
+    <li><b>Cek di Proteus (hanya untuk referensi):</b> <code>SSD1306</code> tersedia di <code>DISPLAY.LIB</code>; <code>PZEM</code>, <code>HLK</code>, <code>SH1106</code>, <code>1N5819</code>, <code>14D471K</code> <b>tidak ada</b> — jadi simulasi memakai ekuivalen (sumber 5 V DC, sumber AC, meter AC).</li>
+  </ul>
+</div>
+
+<h2>Peta pin ESP32 (untuk wiring)</h2>
+<table>
+<thead><tr><th>Fungsi</th><th class="num">GPIO</th><th>Perangkat</th><th>Catatan wiring</th></tr></thead>
+<tbody>
+<tr><td>PZEM RX (ESP32 terima)</td><td class="num">16</td><td>TX PZEM</td><td>lewat pembagi 10 kΩ/20 kΩ</td></tr>
+<tr><td>PZEM TX (ESP32 kirim)</td><td class="num">17</td><td>RX PZEM</td><td>3,3 V → 5 V (biasanya masih terbaca)</td></tr>
+<tr><td>OLED SDA</td><td class="num">21</td><td>OLED 1,3"</td><td>I2C, alamat 0x3C</td></tr>
+<tr><td>OLED SCL</td><td class="num">22</td><td>OLED 1,3"</td><td>—</td></tr>
+<tr><td>Relay IN</td><td class="num">26</td><td>Modul relay</td><td>aktif-high / aktif-low → sesuaikan firmware</td></tr>
+<tr><td>Buzzer</td><td class="num">25</td><td>Buzzer 5 V</td><td>via NPN + R 1 kΩ</td></tr>
+<tr><td>LED WiFi</td><td class="num">18</td><td>LED biru</td><td>R 330 Ω</td></tr>
+<tr><td>LED Alarm</td><td class="num">19</td><td>LED merah</td><td>R 330 Ω</td></tr>
+<tr><td>Tombol</td><td class="num">4</td><td>Push button</td><td>ke GND, <code>INPUT_PULLUP</code>, interupsi</td></tr>
+<tr><td>Potensio dummy</td><td class="num">34</td><td>—</td><td>input-only, hanya mode simulasi</td></tr>
+<tr><td>LED Power</td><td class="num">3V3</td><td>LED hijau</td><td>R 330 Ω</td></tr>
+</tbody>
+</table>
+
+<h2>Urutan belanja yang disarankan</h2>
+<table>
+<thead><tr><th>Prioritas</th><th>Item</th><th>Alasan</th></tr></thead>
+<tbody>
+<tr><td><b>1 — hari ini</b></td><td>PZEM-004T v3.0 (10 A) + Stopkontak Schneider + doos</td><td>waktu tunggu PZEM paling lama; stopkontak menentukan dimensi casing</td></tr>
+<tr><td><b>2 — saat order pertama</b></td><td>HLK-PM01/5M05, relay, OLED 1,3", buzzer, NPN, resistor, LED, tombol, header, MOV, fuse + holder, terminal, Wago, ferrule</td><td>satu paket ongkir, semua bagian rangkaian inti</td></tr>
+<tr><td><b>3 — sebelum uji AC</b></td><td>Steker Schuko, kabel 3 inti, cable gland, heat shrink, power strip bersekring, tespen, watt meter</td><td><b>wajib ada</b> sebelum 220 V disentuh</td></tr>
+<tr><td><b>4 — paralel</b></td><td>Perfboard, standoff, jumper, alat (crimper, jangka sorong, solder)</td><td>perakitan Rencana B</td></tr>
+<tr><td><b>5 — nanti</b></td><td>Casing (setelah O1 diputuskan) &amp; PCB custom (setelah skematik beku 12–14 Des)</td><td>tidak menahan logging</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+  <b>Aturan keselamatan yang tidak boleh dilanggar:</b> jalur 220 V <b>tidak boleh</b> melewati breadboard; semua sambungan wajib terminal/Wago + ferrule + heat shrink; fuse terpasang sebelum alat dicolok; kotak tertutup; dan uji AC pertama harus didampingi orang yang kompeten.
+</div>
+
+<div class="foot">
+  Daftar komponen ini adalah <b>estimasi perencanaan</b>, bukan pesanan final. Harga pasar berubah — verifikasi sebelum membeli.<br>
+  Dokumen terkait di folder kerja: <code>plan.md</code> · <code>docs/bom.md</code> · <code>docs/checklist-safety-ac.md</code> · <code>docs/tools-decision.md</code> · <code>docs/design-overview.md</code><br>
+  Disusun 29 November 2026 untuk Tim HEMS (Zidane &amp; Doni).
+</div>
+
+</body>
+</html>
+
+
+
+

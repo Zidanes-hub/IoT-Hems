@@ -1,0 +1,6 @@
+﻿{
+  "_keterangan": "Mode monitor: hanya event would_cut (relay TIDAK diputus). Kirim ke /event.",
+  "ts": 1764548100,
+  "type": "would_cut",
+  "detail": { "power_w": 0.3, "thr_w": 1.0, "dur_min": 5 }
+}

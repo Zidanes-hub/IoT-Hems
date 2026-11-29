@@ -1,0 +1,6 @@
+﻿{
+  "_keterangan": "Overcurrent: kirim ke /alarm lalu periksa panel alarm & tabel events.",
+  "type": "OVERCURRENT",
+  "current": 12.4,
+  "limit": 10.0
+}

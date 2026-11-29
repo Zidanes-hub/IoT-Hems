@@ -1,0 +1,9 @@
+id,skenario,langkah,hasil_diharapkan,toleransi,hasil_aktual,lulus
+S1,"Relay ON, lampu terpasang","1) Jalankan simulasi 2) Set RELAY_DRV=1 3) Baca AC voltmeter & ammeter","Tegangan +/-220 V; arus sesuai P/V (lampu 5 W -> +/-23 mA)","+/-5%","",""
+S2,"Relay OFF","1) Set RELAY_DRV=0 2) Baca ammeter 3) Cek kontak K1A & K1B","Arus 0; lampu mati; kedua kutub (L dan N) terbuka","tepat (0 mA)","",""
+S3,"Beban diperkecil bertahap","1) Turunkan daya beban bertahap 2) Amati ambang deteksi standby","Ambang terdeteksi pada nilai thr_w yang dikonfigurasi","+/-0,1 W bila model mendukung","",""
+S4,"Beban hubung singkat / arus besar","1) Turunkan resistansi beban 2) Amati F1/F2","Fuse putus; rangkaian terputus; tidak ada asap/arus lanjut","kualitatif","",""
+S5,"Trip bertunda (bila firmware ESP32 dimuat)","1) Naikkan arus > trip_a 2) Tunggu trip_ms 3) Amati relay & LED alarm","Relay OFF setelah trip_ms; status latch; LED alarm menyala","+/-1 siklus pembacaan (250 ms)","",""
+S6,"UART PZEM via Virtual Terminal","1) Pasang Virtual Terminal di TX/RX 2) Jalankan","Data terbaca sesuai format library (bukan nilai tetap)","sesuai README library","",""
+S7,"Tombol","1) Tekan tombol (falling edge) 2) Amati relay/alarm","Toggle relay (mode monitor) atau reset alarm saat latch","kualitatif","",""
+S8,"MOV mengklip surja","1) Naikkan amplitudo sumber melewati tegangan varistor 2) Amati arus MOV","Arus MOV naik tajam (clamping)","kualitatif","",""

@@ -1,0 +1,1672 @@
+[
+  {
+    "id": "cfg_mqtt",
+    "type": "mqtt-broker",
+    "name": "HEMS broker",
+    "broker": "${HEMS_MQTT_HOST}",
+    "port": "${HEMS_MQTT_PORT}",
+    "clientid": "nodered-hems",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "credentials": {}
+  },
+  {
+    "id": "cfg_mysql",
+    "type": "MySQLdatabase",
+    "name": "HEMS MySQL",
+    "host": "${HEMS_DB_HOST}",
+    "port": "3306",
+    "db": "${HEMS_DB_NAME}",
+    "user": "${HEMS_DB_USER}",
+    "password": "${HEMS_DB_PASS}",
+    "charset": "UTF8"
+  },
+  {
+    "id": "cfg_ui",
+    "type": "ui-base",
+    "name": "HEMS",
+    "path": "/ui",
+    "includeClientData": true
+  },
+  {
+    "id": "tab_ingest",
+    "type": "tab",
+    "label": "ingest",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_ingest",
+    "type": "ui_group",
+    "name": "Data masuk",
+    "tab": "tab_ingest",
+    "order": 1,
+    "disp": true,
+    "width": 12,
+    "collapse": false
+  },
+  {
+    "id": "n_mqtt_tele",
+    "type": "mqtt in",
+    "z": "tab_ingest",
+    "name": "telemetry",
+    "topic": "hems/zidane-doni/plug01/telemetry",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "cfg_mqtt",
+    "nl": true,
+    "rap": true,
+    "inputs": 1,
+    "x": 150,
+    "y": 80,
+    "wires": [
+      [
+        "n_validasi"
+      ]
+    ]
+  },
+  {
+    "id": "n_validasi",
+    "type": "function",
+    "z": "tab_ingest",
+    "name": "validasi + label + SQL",
+    "func": "\nif (!msg.payload || msg.payload.power === undefined) { return null; }\nconst q = \"'\";\nconst ts = new Date((msg.payload.ts || Math.floor(Date.now()/1000)) * 1000)\n             .toISOString().slice(0, 19).replace('T', ' ');\nmsg.device_id  = \"plug01\";\nmsg.ts         = msg.payload.ts || Math.floor(Date.now()/1000);\nmsg.label_true = flow.get('label_true') || null;\nmsg.label_pred = flow.get('label_pred') || null;\nmsg.topic = 'INSERT INTO energy_log '\n  + '(ts, device_id, v, i, p, pf, freq, kwh, relay, state, label_true, label_pred) VALUES ('\n  + q + ts + q + ',' + q + msg.device_id + q + ','\n  + Number(msg.payload.voltage || 0) + ',' + Number(msg.payload.current || 0) + ','\n  + Number(msg.payload.power || 0) + ',' + Number(msg.payload.pf || 0) + ','\n  + Number(msg.payload.freq || 0) + ',' + Number(msg.payload.session_kwh || 0) + ','\n  + (msg.payload.relay === 'ON' ? 1 : 0) + ',' + q + (msg.payload.state || 0) + q + ','\n  + (msg.label_true ? q + msg.label_true + q : 'NULL') + ','\n  + (msg.label_pred ? q + msg.label_pred + q : 'NULL') + ')';\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "flow.set('tarif', flow.get('tarif') || 1444.70);",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 80,
+    "wires": [
+      [
+        "n_sql_tele"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_tele",
+    "type": "MySQLdatabase",
+    "z": "tab_ingest",
+    "name": "insert energy_log",
+    "query": "",
+    "database": "cfg_mysql",
+    "x": 650,
+    "y": 80,
+    "wires": [
+      [
+        "n_dbg_ingest"
+      ]
+    ]
+  },
+  {
+    "id": "n_dbg_ingest",
+    "type": "debug",
+    "z": "tab_ingest",
+    "name": "insert (debug)",
+    "active": false,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 860,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "tab_event",
+    "type": "tab",
+    "label": "sesi_dan_event",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_event",
+    "type": "ui_group",
+    "name": "Sesi & event",
+    "tab": "tab_event",
+    "order": 1,
+    "disp": true,
+    "width": 12,
+    "collapse": false
+  },
+  {
+    "id": "n_mqtt_event",
+    "type": "mqtt in",
+    "z": "tab_event",
+    "name": "event",
+    "topic": "hems/zidane-doni/plug01/event",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "cfg_mqtt",
+    "nl": true,
+    "rap": true,
+    "inputs": 1,
+    "x": 150,
+    "y": 90,
+    "wires": [
+      [
+        "n_sw_event"
+      ]
+    ]
+  },
+  {
+    "id": "n_sw_event",
+    "type": "switch",
+    "z": "tab_event",
+    "name": "jenis event",
+    "property": "payload.type",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "eq",
+        "v": "session_start",
+        "vt": "str"
+      },
+      {
+        "t": "eq",
+        "v": "session_end",
+        "vt": "str"
+      },
+      {
+        "t": "else"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 3,
+    "x": 350,
+    "y": 90,
+    "wires": [
+      [
+        "n_fn_sess_start"
+      ],
+      [
+        "n_fn_sess_end"
+      ],
+      [
+        "n_fn_event"
+      ]
+    ]
+  },
+  {
+    "id": "n_fn_sess_start",
+    "type": "function",
+    "z": "tab_event",
+    "name": "SQL session_start",
+    "func": "\nconst q = \"'\";\nconst ts = new Date((msg.payload.ts || Math.floor(Date.now()/1000)) * 1000)\n             .toISOString().slice(0, 19).replace('T', ' ');\nmsg.topic = 'INSERT INTO sessions (device_id, start_ts, kwh, tarif, label_true) VALUES ('\n  + q + \"plug01\" + q + ',' + q + ts + q + ',0,'\n  + Number(flow.get('tarif') || 1444.70) + ','\n  + (flow.get('label_true') ? q + flow.get('label_true') + q : 'NULL') + ')';\nreturn msg;\n",
+    "outputs": 1,
+    "x": 580,
+    "y": 40,
+    "wires": [
+      [
+        "n_sql_sess"
+      ]
+    ]
+  },
+  {
+    "id": "n_fn_sess_end",
+    "type": "function",
+    "z": "tab_event",
+    "name": "SQL session_end",
+    "func": "\nconst q = \"'\";\nconst detail = msg.payload.detail || {};\nconst ts = new Date((msg.payload.ts || Math.floor(Date.now()/1000)) * 1000)\n             .toISOString().slice(0, 19).replace('T', ' ');\nmsg.topic = 'UPDATE sessions SET end_ts = ' + q + ts + q\n  + ', kwh = ' + Number(detail.kwh || 0)\n  + ', cost_rp = ' + Number(detail.rp || 0)\n  + ' WHERE device_id = ' + q + \"plug01\" + q\n  + ' AND end_ts IS NULL ORDER BY id DESC LIMIT 1';\nreturn msg;\n",
+    "outputs": 1,
+    "x": 580,
+    "y": 110,
+    "wires": [
+      [
+        "n_sql_sess"
+      ]
+    ]
+  },
+  {
+    "id": "n_fn_event",
+    "type": "function",
+    "z": "tab_event",
+    "name": "SQL events",
+    "func": "\nconst q = \"'\";\nconst ts = new Date((msg.payload.ts || Math.floor(Date.now()/1000)) * 1000)\n             .toISOString().slice(0, 19).replace('T', ' ');\nmsg.topic = 'INSERT INTO events (ts, device_id, type, detail) VALUES ('\n  + q + ts + q + ',' + q + \"plug01\" + q + ',' + q + (msg.payload.type || 'unknown') + q + ','\n  + q + JSON.stringify(msg.payload.detail || {}) + q + ')';\nreturn msg;\n",
+    "outputs": 1,
+    "x": 580,
+    "y": 180,
+    "wires": [
+      [
+        "n_sql_ev"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_sess",
+    "type": "MySQLdatabase",
+    "z": "tab_event",
+    "name": "simpan sesi",
+    "query": "",
+    "database": "cfg_mysql",
+    "x": 820,
+    "y": 70,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "n_sql_ev",
+    "type": "MySQLdatabase",
+    "z": "tab_event",
+    "name": "simpan event",
+    "query": "",
+    "database": "cfg_mysql",
+    "x": 820,
+    "y": 180,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "tab_kontrol",
+    "type": "tab",
+    "label": "kontrol",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_ctrl_btn",
+    "type": "ui_group",
+    "name": "Relay",
+    "tab": "tab_kontrol",
+    "order": 1,
+    "disp": true,
+    "width": 4,
+    "collapse": false
+  },
+  {
+    "id": "grp_ctrl_cfg",
+    "type": "ui_group",
+    "name": "Parameter",
+    "tab": "tab_kontrol",
+    "order": 2,
+    "disp": true,
+    "width": 8,
+    "collapse": false
+  },
+  {
+    "id": "n_ui_btn_on",
+    "type": "ui_button",
+    "z": "tab_kontrol",
+    "name": "ON",
+    "group": "grp_ctrl_btn",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "topic": "",
+    "payload": "ON",
+    "payloadType": "str",
+    "tooltip": "",
+    "color": {},
+    "bgcolor": {},
+    "className": "",
+    "icon": "",
+    "x": 180,
+    "y": 60,
+    "wires": [
+      [
+        "n_mqtt_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "n_ui_btn_off",
+    "type": "ui_button",
+    "z": "tab_kontrol",
+    "name": "OFF",
+    "group": "grp_ctrl_btn",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "topic": "",
+    "payload": "OFF",
+    "payloadType": "str",
+    "tooltip": "",
+    "color": {},
+    "bgcolor": {},
+    "className": "",
+    "icon": "",
+    "x": 180,
+    "y": 110,
+    "wires": [
+      [
+        "n_mqtt_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "n_ui_btn_reset",
+    "type": "ui_button",
+    "z": "tab_kontrol",
+    "name": "RESET",
+    "group": "grp_ctrl_btn",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "topic": "",
+    "payload": "RESET",
+    "payloadType": "str",
+    "tooltip": "",
+    "color": {},
+    "bgcolor": {},
+    "className": "",
+    "icon": "",
+    "x": 180,
+    "y": 160,
+    "wires": [
+      [
+        "n_mqtt_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "n_mqtt_cmd",
+    "type": "mqtt out",
+    "z": "tab_kontrol",
+    "name": "publish /cmd",
+    "topic": "hems/zidane-doni/plug01/cmd",
+    "qos": "1",
+    "retain": "false",
+    "broker": "cfg_mqtt",
+    "respTopic": "",
+    "contentType": "",
+    "x": 430,
+    "y": 110,
+    "wires": []
+  },
+  {
+    "id": "n_cfg_tarif",
+    "type": "ui_numeric",
+    "z": "tab_kontrol",
+    "name": "tarif (Rp/kWh)",
+    "group": "grp_ctrl_cfg",
+    "order": 1,
+    "width": 4,
+    "height": 1,
+    "label": "tarif",
+    "format": "1444.70",
+    "min": "1",
+    "max": "20000",
+    "step": "0.01",
+    "passthru": false,
+    "topic": "tarif",
+    "topicType": "str",
+    "x": 180,
+    "y": 260,
+    "wires": [
+      [
+        "n_fn_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_cfg_mode",
+    "type": "ui_dropdown",
+    "z": "tab_kontrol",
+    "name": "mode",
+    "group": "grp_ctrl_cfg",
+    "order": 2,
+    "width": 4,
+    "height": 1,
+    "label": "mode",
+    "tooltip": "",
+    "place": "Pilih mode",
+    "options": [
+      {
+        "label": "monitor",
+        "value": "monitor",
+        "type": "str"
+      },
+      {
+        "label": "auto",
+        "value": "auto",
+        "type": "str"
+      }
+    ],
+    "payload": "",
+    "topic": "mode",
+    "topicType": "str",
+    "passthru": false,
+    "x": 180,
+    "y": 300,
+    "wires": [
+      [
+        "n_fn_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_cfg_thr",
+    "type": "ui_numeric",
+    "z": "tab_kontrol",
+    "name": "thr_w (W)",
+    "group": "grp_ctrl_cfg",
+    "order": 3,
+    "width": 4,
+    "height": 1,
+    "label": "thr_w [SEMENTARA]",
+    "format": "1.0",
+    "min": "0",
+    "max": "500",
+    "step": "0.1",
+    "passthru": false,
+    "topic": "thr_w",
+    "topicType": "str",
+    "x": 180,
+    "y": 340,
+    "wires": [
+      [
+        "n_fn_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_cfg_dur",
+    "type": "ui_numeric",
+    "z": "tab_kontrol",
+    "name": "dur_min (menit)",
+    "group": "grp_ctrl_cfg",
+    "order": 4,
+    "width": 4,
+    "height": 1,
+    "label": "dur_min [SEMENTARA]",
+    "format": "5",
+    "min": "0",
+    "max": "1440",
+    "step": "1",
+    "passthru": false,
+    "topic": "dur_min",
+    "topicType": "str",
+    "x": 180,
+    "y": 380,
+    "wires": [
+      [
+        "n_fn_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_cfg_trip_a",
+    "type": "ui_numeric",
+    "z": "tab_kontrol",
+    "name": "trip_a (A)",
+    "group": "grp_ctrl_cfg",
+    "order": 5,
+    "width": 4,
+    "height": 1,
+    "label": "trip_a",
+    "format": "10",
+    "min": "1",
+    "max": "16",
+    "step": "0.1",
+    "passthru": false,
+    "topic": "trip_a",
+    "topicType": "str",
+    "x": 180,
+    "y": 420,
+    "wires": [
+      [
+        "n_fn_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_cfg_trip_ms",
+    "type": "ui_numeric",
+    "z": "tab_kontrol",
+    "name": "trip_ms",
+    "group": "grp_ctrl_cfg",
+    "order": 6,
+    "width": 4,
+    "height": 1,
+    "label": "trip_ms",
+    "format": "1000",
+    "min": "100",
+    "max": "10000",
+    "step": "100",
+    "passthru": false,
+    "topic": "trip_ms",
+    "topicType": "str",
+    "x": 180,
+    "y": 460,
+    "wires": [
+      [
+        "n_fn_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_cfg_remote",
+    "type": "ui_switch",
+    "z": "tab_kontrol",
+    "name": "remote_on",
+    "group": "grp_ctrl_cfg",
+    "order": 7,
+    "width": 4,
+    "height": 1,
+    "label": "izinkan ON jarak jauh",
+    "tooltip": "default: TIDAK",
+    "passthru": false,
+    "topic": "remote_on",
+    "topicType": "str",
+    "style": "",
+    "onvalue": "true",
+    "offvalue": "false",
+    "decode": "",
+    "x": 180,
+    "y": 500,
+    "wires": [
+      [
+        "n_fn_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_fn_cfg",
+    "type": "function",
+    "z": "tab_kontrol",
+    "name": "gabung /config",
+    "func": "\n// kontrol: gabungkan input dashboard menjadi satu objek /config (retained)\nconst cfg = flow.get('cfg_out') || {};\nconst p = msg.payload;\nif (p && typeof p === 'object') { Object.assign(cfg, p); }\nelse if (msg.topic) { cfg[msg.topic] = msg.payload; }\nflow.set('cfg_out', cfg);\nif (cfg.tarif !== undefined) { flow.set('tarif', Number(cfg.tarif)); }\nmsg.payload = JSON.stringify(cfg);\nreturn msg;\n",
+    "outputs": 1,
+    "x": 430,
+    "y": 380,
+    "wires": [
+      [
+        "n_mqtt_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "n_mqtt_cfg",
+    "type": "mqtt out",
+    "z": "tab_kontrol",
+    "name": "publish /config (retained)",
+    "topic": "hems/zidane-doni/plug01/config",
+    "qos": "1",
+    "retain": "true",
+    "broker": "cfg_mqtt",
+    "respTopic": "",
+    "contentType": "",
+    "x": 650,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "tab_label",
+    "type": "tab",
+    "label": "label_kebenaran",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_label",
+    "type": "ui_group",
+    "name": "Perangkat aktif (ground truth)",
+    "tab": "tab_label",
+    "order": 1,
+    "disp": true,
+    "width": 6,
+    "collapse": false
+  },
+  {
+    "id": "n_label_dd",
+    "type": "ui_dropdown",
+    "z": "tab_label",
+    "name": "perangkat aktif",
+    "group": "grp_label",
+    "order": 1,
+    "width": 6,
+    "height": 1,
+    "label": "ground truth",
+    "tooltip": "dipakai saat logging",
+    "place": "Pilih perangkat",
+    "options": [
+      {
+        "label": "charger_laptop",
+        "value": "charger_laptop",
+        "type": "str"
+      },
+      {
+        "label": "charger_hp",
+        "value": "charger_hp",
+        "type": "str"
+      },
+      {
+        "label": "kipas",
+        "value": "kipas",
+        "type": "str"
+      },
+      {
+        "label": "lampu",
+        "value": "lampu",
+        "type": "str"
+      },
+      {
+        "label": "tidak_ada",
+        "value": "tidak_ada",
+        "type": "str"
+      }
+    ],
+    "payload": "",
+    "topic": "",
+    "topicType": "str",
+    "passthru": false,
+    "x": 180,
+    "y": 80,
+    "wires": [
+      [
+        "n_label_fn"
+      ]
+    ]
+  },
+  {
+    "id": "n_label_fn",
+    "type": "function",
+    "z": "tab_label",
+    "name": "simpan label",
+    "func": "flow.set('label_true', msg.payload);\nmsg.payload = 'label_true = ' + msg.payload;\nreturn msg;",
+    "outputs": 1,
+    "x": 430,
+    "y": 80,
+    "wires": [
+      [
+        "n_label_txt"
+      ]
+    ]
+  },
+  {
+    "id": "n_label_txt",
+    "type": "ui_text",
+    "z": "tab_label",
+    "name": "label saat ini",
+    "group": "grp_label",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "label": "",
+    "format": "<b>{{msg.payload}}</b>",
+    "layout": "col-center",
+    "className": "",
+    "x": 650,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "tab_dash",
+    "type": "tab",
+    "label": "dashboard",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_dash_rt",
+    "type": "ui_group",
+    "name": "Realtime",
+    "tab": "tab_dash",
+    "order": 1,
+    "disp": true,
+    "width": 6,
+    "collapse": false
+  },
+  {
+    "id": "grp_dash_rp",
+    "type": "ui_group",
+    "name": "Biaya (Rp)",
+    "tab": "tab_dash",
+    "order": 2,
+    "disp": true,
+    "width": 6,
+    "collapse": false
+  },
+  {
+    "id": "grp_dash_hist",
+    "type": "ui_group",
+    "name": "Riwayat (bulan/tahun = PROYEKSI)",
+    "tab": "tab_dash",
+    "order": 3,
+    "disp": true,
+    "width": 12,
+    "collapse": false
+  },
+  {
+    "id": "n_mqtt_tele_dash",
+    "type": "mqtt in",
+    "z": "tab_dash",
+    "name": "telemetry (dashboard)",
+    "topic": "hems/zidane-doni/plug01/telemetry",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "cfg_mqtt",
+    "nl": true,
+    "rap": true,
+    "inputs": 1,
+    "x": 120,
+    "y": 60,
+    "wires": [
+      [
+        "n_dash_v"
+      ],
+      [
+        "n_dash_i"
+      ],
+      [
+        "n_dash_p"
+      ],
+      [
+        "n_dash_relay"
+      ],
+      [
+        "n_dash_state"
+      ]
+    ]
+  },
+  {
+    "id": "n_dash_v",
+    "type": "change",
+    "z": "tab_dash",
+    "name": "V",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.voltage",
+        "tot": "msg"
+      }
+    ],
+    "x": 330,
+    "y": 40,
+    "wires": [
+      [
+        "n_ui_gauge_v"
+      ]
+    ]
+  },
+  {
+    "id": "n_dash_i",
+    "type": "change",
+    "z": "tab_dash",
+    "name": "I",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.current",
+        "tot": "msg"
+      }
+    ],
+    "x": 330,
+    "y": 80,
+    "wires": [
+      [
+        "n_ui_gauge_i"
+      ]
+    ]
+  },
+  {
+    "id": "n_dash_p",
+    "type": "change",
+    "z": "tab_dash",
+    "name": "P",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.power",
+        "tot": "msg"
+      },
+      {
+        "t": "set",
+        "p": "topic",
+        "pt": "msg",
+        "to": "power",
+        "tot": "str"
+      }
+    ],
+    "x": 330,
+    "y": 120,
+    "wires": [
+      [
+        "n_ui_chart_p"
+      ]
+    ]
+  },
+  {
+    "id": "n_dash_relay",
+    "type": "change",
+    "z": "tab_dash",
+    "name": "relay",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.relay",
+        "tot": "msg"
+      }
+    ],
+    "x": 330,
+    "y": 160,
+    "wires": [
+      [
+        "n_ui_relay"
+      ]
+    ]
+  },
+  {
+    "id": "n_dash_state",
+    "type": "change",
+    "z": "tab_dash",
+    "name": "state",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.state",
+        "tot": "msg"
+      }
+    ],
+    "x": 330,
+    "y": 200,
+    "wires": [
+      [
+        "n_ui_state"
+      ]
+    ]
+  },
+  {
+    "id": "n_ui_gauge_v",
+    "type": "ui_gauge",
+    "z": "tab_dash",
+    "name": "Tegangan",
+    "group": "grp_dash_rt",
+    "order": 1,
+    "width": 3,
+    "height": 3,
+    "gtype": "gage",
+    "min": "180",
+    "max": "260",
+    "colors": [
+      "#00b500",
+      "#e6e600",
+      "#ca3838"
+    ],
+    "seg1": "",
+    "seg2": "",
+    "units": "V",
+    "x": 560,
+    "y": 30,
+    "wires": []
+  },
+  {
+    "id": "n_ui_gauge_i",
+    "type": "ui_gauge",
+    "z": "tab_dash",
+    "name": "Arus",
+    "group": "grp_dash_rt",
+    "order": 2,
+    "width": 3,
+    "height": 3,
+    "gtype": "gage",
+    "min": "0",
+    "max": "16",
+    "colors": [
+      "#00b500",
+      "#e6e600",
+      "#ca3838"
+    ],
+    "seg1": "",
+    "seg2": "",
+    "units": "A",
+    "x": 560,
+    "y": 90,
+    "wires": []
+  },
+  {
+    "id": "n_ui_chart_p",
+    "type": "ui_chart",
+    "z": "tab_dash",
+    "name": "Daya (W)",
+    "group": "grp_dash_rt",
+    "order": 3,
+    "width": 6,
+    "height": 4,
+    "label": "daya",
+    "chartType": "line",
+    "legend": "false",
+    "xformat": "HH:mm:ss",
+    "yformat": "0.1f",
+    "interpolate": "linear",
+    "nodata": "menunggu data",
+    "dot": "false",
+    "ymin": "0",
+    "ymax": "2000",
+    "removeOlder": "2",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "3600",
+    "x": 560,
+    "y": 150,
+    "wires": []
+  },
+  {
+    "id": "n_ui_relay",
+    "type": "ui_text",
+    "z": "tab_dash",
+    "name": "relay",
+    "group": "grp_dash_rt",
+    "order": 4,
+    "width": 3,
+    "height": 1,
+    "label": "relay",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "className": "",
+    "x": 560,
+    "y": 210,
+    "wires": []
+  },
+  {
+    "id": "n_ui_state",
+    "type": "ui_text",
+    "z": "tab_dash",
+    "name": "state",
+    "group": "grp_dash_rt",
+    "order": 5,
+    "width": 3,
+    "height": 1,
+    "label": "state (0=aktif,1=standby,2=cut)",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "className": "",
+    "x": 560,
+    "y": 250,
+    "wires": []
+  },
+  {
+    "id": "n_inj_rp",
+    "type": "inject",
+    "z": "tab_dash",
+    "name": "tiap 60 s",
+    "topic": "rp",
+    "payload": "",
+    "payloadType": "date",
+    "repeat": "60",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 5,
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "x": 120,
+    "y": 340,
+    "wires": [
+      [
+        "n_sql_rp_sesi"
+      ],
+      [
+        "n_sql_rp_hari"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_rp_sesi",
+    "type": "MySQLdatabase",
+    "z": "tab_dash",
+    "name": "Rp sesi berjalan",
+    "query": "SELECT COALESCE(SUM(cost_rp),0) AS rp FROM sessions WHERE end_ts IS NULL AND device_id='plug01'",
+    "database": "cfg_mysql",
+    "x": 340,
+    "y": 320,
+    "wires": [
+      [
+        "n_fn_rp"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_rp_hari",
+    "type": "MySQLdatabase",
+    "z": "tab_dash",
+    "name": "Rp hari ini (WIB)",
+    "query": "SELECT COALESCE(SUM(cost_rp),0) AS rp FROM sessions WHERE DATE(CONVERT_TZ(start_ts,'+00:00','+07:00')) = CURDATE()",
+    "database": "cfg_mysql",
+    "x": 340,
+    "y": 380,
+    "wires": [
+      [
+        "n_fn_rp2"
+      ]
+    ]
+  },
+  {
+    "id": "n_fn_rp",
+    "type": "function",
+    "z": "tab_dash",
+    "name": "ambil rp sesi",
+    "func": "const rows = msg.payload || [];\nmsg.payload = rows.length ? Number(rows[0].rp || 0) : 0;\nreturn msg;",
+    "outputs": 1,
+    "x": 560,
+    "y": 320,
+    "wires": [
+      [
+        "n_ui_rp_sesi"
+      ]
+    ]
+  },
+  {
+    "id": "n_fn_rp2",
+    "type": "function",
+    "z": "tab_dash",
+    "name": "ambil rp hari",
+    "func": "const rows = msg.payload || [];\nmsg.payload = rows.length ? Number(rows[0].rp || 0) : 0;\nreturn msg;",
+    "outputs": 1,
+    "x": 560,
+    "y": 380,
+    "wires": [
+      [
+        "n_ui_rp_hari"
+      ]
+    ]
+  },
+  {
+    "id": "n_ui_rp_sesi",
+    "type": "ui_text",
+    "z": "tab_dash",
+    "name": "Rp sesi",
+    "group": "grp_dash_rp",
+    "order": 1,
+    "width": 3,
+    "height": 1,
+    "label": "Rp sesi berjalan",
+    "format": "Rp {{msg.payload}}",
+    "layout": "col-center",
+    "className": "",
+    "x": 780,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "n_ui_rp_hari",
+    "type": "ui_text",
+    "z": "tab_dash",
+    "name": "Rp hari ini",
+    "group": "grp_dash_rp",
+    "order": 2,
+    "width": 3,
+    "height": 1,
+    "label": "Rp hari ini",
+    "format": "Rp {{msg.payload}}",
+    "layout": "col-center",
+    "className": "",
+    "x": 780,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "n_inj_hist",
+    "type": "inject",
+    "z": "tab_dash",
+    "name": "tiap 5 menit",
+    "topic": "hist",
+    "payload": "",
+    "payloadType": "date",
+    "repeat": "300",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 10,
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "x": 120,
+    "y": 460,
+    "wires": [
+      [
+        "n_sql_harian"
+      ],
+      [
+        "n_sql_bulanan"
+      ],
+      [
+        "n_sql_tahunan"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_harian",
+    "type": "MySQLdatabase",
+    "z": "tab_dash",
+    "name": "query Rp/hari (NYATA)",
+    "query": "SELECT tanggal_wib AS x, cost_rp AS y FROM v_biaya_harian ORDER BY tanggal_wib DESC LIMIT 14",
+    "database": "cfg_mysql",
+    "x": 340,
+    "y": 440,
+    "wires": [
+      [
+        "n_sql_harian_fn"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_harian_fn",
+    "type": "function",
+    "z": "tab_dash",
+    "name": "chart Rp/hari (NYATA)",
+    "func": "const rows = msg.payload || [];\nmsg.payload = [{ series: [msg.seriesName || 'Rp'], data: [rows.map(r => Number(r.y || 0))], labels: rows.map(r => String(r.x)) }];\nreturn msg;",
+    "outputs": 1,
+    "x": 560,
+    "y": 440,
+    "wires": [
+      [
+        "n_sql_harian_chart"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_harian_chart",
+    "type": "ui_chart",
+    "z": "tab_dash",
+    "name": "Rp/hari (NYATA)",
+    "group": "grp_dash_hist",
+    "order": 11,
+    "width": 12,
+    "height": 4,
+    "label": "Rp/hari (NYATA)",
+    "chartType": "bar",
+    "legend": "false",
+    "xformat": "",
+    "yformat": "0",
+    "interpolate": "linear",
+    "nodata": "belum ada data",
+    "dot": "false",
+    "ymin": "0",
+    "ymax": "",
+    "removeOlder": "",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "3600",
+    "x": 790,
+    "y": 440,
+    "wires": []
+  },
+  {
+    "id": "n_sql_bulanan",
+    "type": "MySQLdatabase",
+    "z": "tab_dash",
+    "name": "query Rp/bulan (PROYEKSI)",
+    "query": "SELECT bulan AS x, cost_rp AS y FROM v_biaya_bulanan ORDER BY bulan DESC LIMIT 12",
+    "database": "cfg_mysql",
+    "x": 340,
+    "y": 500,
+    "wires": [
+      [
+        "n_sql_bulanan_fn"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_bulanan_fn",
+    "type": "function",
+    "z": "tab_dash",
+    "name": "chart Rp/bulan (PROYEKSI)",
+    "func": "const rows = msg.payload || [];\nmsg.payload = [{ series: [msg.seriesName || 'Rp'], data: [rows.map(r => Number(r.y || 0))], labels: rows.map(r => String(r.x)) }];\nreturn msg;",
+    "outputs": 1,
+    "x": 560,
+    "y": 500,
+    "wires": [
+      [
+        "n_sql_bulanan_chart"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_bulanan_chart",
+    "type": "ui_chart",
+    "z": "tab_dash",
+    "name": "Rp/bulan (PROYEKSI)",
+    "group": "grp_dash_hist",
+    "order": 12,
+    "width": 12,
+    "height": 4,
+    "label": "Rp/bulan (PROYEKSI)",
+    "chartType": "bar",
+    "legend": "false",
+    "xformat": "",
+    "yformat": "0",
+    "interpolate": "linear",
+    "nodata": "belum ada data",
+    "dot": "false",
+    "ymin": "0",
+    "ymax": "",
+    "removeOlder": "",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "3600",
+    "x": 790,
+    "y": 500,
+    "wires": []
+  },
+  {
+    "id": "n_sql_tahunan",
+    "type": "MySQLdatabase",
+    "z": "tab_dash",
+    "name": "query Rp/tahun (PROYEKSI)",
+    "query": "SELECT tahun AS x, cost_rp AS y FROM v_biaya_tahunan ORDER BY tahun DESC LIMIT 5",
+    "database": "cfg_mysql",
+    "x": 340,
+    "y": 560,
+    "wires": [
+      [
+        "n_sql_tahunan_fn"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_tahunan_fn",
+    "type": "function",
+    "z": "tab_dash",
+    "name": "chart Rp/tahun (PROYEKSI)",
+    "func": "const rows = msg.payload || [];\nmsg.payload = [{ series: [msg.seriesName || 'Rp'], data: [rows.map(r => Number(r.y || 0))], labels: rows.map(r => String(r.x)) }];\nreturn msg;",
+    "outputs": 1,
+    "x": 560,
+    "y": 560,
+    "wires": [
+      [
+        "n_sql_tahunan_chart"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_tahunan_chart",
+    "type": "ui_chart",
+    "z": "tab_dash",
+    "name": "Rp/tahun (PROYEKSI)",
+    "group": "grp_dash_hist",
+    "order": 14,
+    "width": 12,
+    "height": 4,
+    "label": "Rp/tahun (PROYEKSI)",
+    "chartType": "bar",
+    "legend": "false",
+    "xformat": "",
+    "yformat": "0",
+    "interpolate": "linear",
+    "nodata": "belum ada data",
+    "dot": "false",
+    "ymin": "0",
+    "ymax": "",
+    "removeOlder": "",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "3600",
+    "x": 790,
+    "y": 560,
+    "wires": []
+  },
+  {
+    "id": "tab_alarm",
+    "type": "tab",
+    "label": "alarm",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_alarm",
+    "type": "ui_group",
+    "name": "Panel alarm & event",
+    "tab": "tab_alarm",
+    "order": 1,
+    "disp": true,
+    "width": 12,
+    "collapse": false
+  },
+  {
+    "id": "n_mqtt_alarm",
+    "type": "mqtt in",
+    "z": "tab_alarm",
+    "name": "alarm",
+    "topic": "hems/zidane-doni/plug01/alarm",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "cfg_mqtt",
+    "nl": true,
+    "rap": true,
+    "inputs": 1,
+    "x": 140,
+    "y": 60,
+    "wires": [
+      [
+        "n_alarm_fmt"
+      ]
+    ]
+  },
+  {
+    "id": "n_alarm_fmt",
+    "type": "function",
+    "z": "tab_alarm",
+    "name": "format alarm",
+    "func": "const p = msg.payload || {};\nmsg.payload = 'ALARM ' + (p.type || '?') + ' - arus ' + (p.current || 0) +\n               ' A (batas ' + (p.limit || 0) + ' A)';\nreturn msg;",
+    "outputs": 1,
+    "x": 360,
+    "y": 60,
+    "wires": [
+      [
+        "n_ui_alarm"
+      ]
+    ]
+  },
+  {
+    "id": "n_ui_alarm",
+    "type": "ui_text",
+    "z": "tab_alarm",
+    "name": "alarm terakhir",
+    "group": "grp_alarm",
+    "order": 1,
+    "width": 12,
+    "height": 1,
+    "label": "alarm terakhir",
+    "format": "<b>{{msg.payload}}</b>",
+    "layout": "col-left",
+    "className": "",
+    "x": 580,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "n_mqtt_lwt",
+    "type": "mqtt in",
+    "z": "tab_alarm",
+    "name": "lwt",
+    "topic": "hems/zidane-doni/plug01/lwt",
+    "qos": "1",
+    "datatype": "auto",
+    "broker": "cfg_mqtt",
+    "nl": true,
+    "rap": true,
+    "inputs": 1,
+    "x": 140,
+    "y": 130,
+    "wires": [
+      [
+        "n_lwt_map"
+      ]
+    ]
+  },
+  {
+    "id": "n_lwt_map",
+    "type": "function",
+    "z": "tab_alarm",
+    "name": "offline -> peringatan",
+    "func": "if (String(msg.payload).indexOf('offline') >= 0) {\n  msg.payload = 'PERANGKAT OFFLINE (LWT)';\n} else {\n  msg.payload = 'perangkat online';\n}\nreturn msg;",
+    "outputs": 1,
+    "x": 360,
+    "y": 130,
+    "wires": [
+      [
+        "n_ui_lwt"
+      ]
+    ]
+  },
+  {
+    "id": "n_ui_lwt",
+    "type": "ui_text",
+    "z": "tab_alarm",
+    "name": "status perangkat",
+    "group": "grp_alarm",
+    "order": 2,
+    "width": 6,
+    "height": 1,
+    "label": "status perangkat",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "className": "",
+    "x": 580,
+    "y": 130,
+    "wires": []
+  },
+  {
+    "id": "n_mqtt_dev",
+    "type": "mqtt in",
+    "z": "tab_alarm",
+    "name": "device (label LSTM)",
+    "topic": "hems/zidane-doni/plug01/device",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "cfg_mqtt",
+    "nl": true,
+    "rap": true,
+    "inputs": 1,
+    "x": 140,
+    "y": 200,
+    "wires": [
+      [
+        "n_dev_fn"
+      ]
+    ]
+  },
+  {
+    "id": "n_dev_fn",
+    "type": "function",
+    "z": "tab_alarm",
+    "name": "simpan label_pred",
+    "func": "const p = msg.payload || {};\nif (p.label) { flow.set('label_pred', p.label); }\nmsg.payload = 'terdeteksi: ' + (p.label || '-') + ' (conf ' + (p.conf || 0) + ')';\nreturn msg;",
+    "outputs": 1,
+    "x": 360,
+    "y": 200,
+    "wires": [
+      [
+        "n_ui_dev"
+      ]
+    ]
+  },
+  {
+    "id": "n_ui_dev",
+    "type": "ui_text",
+    "z": "tab_alarm",
+    "name": "perangkat terdeteksi",
+    "group": "grp_alarm",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "label": "perangkat terdeteksi",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "className": "",
+    "x": 580,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "tab_ekspor",
+    "type": "tab",
+    "label": "ekspor",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_ekspor",
+    "type": "ui_group",
+    "name": "Ekspor data untuk LSTM",
+    "tab": "tab_ekspor",
+    "order": 1,
+    "disp": true,
+    "width": 8,
+    "collapse": false
+  },
+  {
+    "id": "n_exp_btn",
+    "type": "ui_button",
+    "z": "tab_ekspor",
+    "name": "ekspor CSV",
+    "group": "grp_ekspor",
+    "order": 1,
+    "width": 3,
+    "height": 1,
+    "passthru": false,
+    "topic": "",
+    "payload": "go",
+    "payloadType": "str",
+    "tooltip": "menulis /data/export.csv di volume Node-RED",
+    "color": {},
+    "bgcolor": {},
+    "className": "",
+    "icon": "fa-download",
+    "x": 140,
+    "y": 80,
+    "wires": [
+      [
+        "n_sql_exp"
+      ]
+    ]
+  },
+  {
+    "id": "n_sql_exp",
+    "type": "MySQLdatabase",
+    "z": "tab_ekspor",
+    "name": "query energy_log",
+    "query": "SELECT ts, device_id, v, i, p, pf, freq, kwh, relay, state, label_true, label_pred FROM energy_log ORDER BY ts DESC LIMIT 100000",
+    "database": "cfg_mysql",
+    "x": 360,
+    "y": 80,
+    "wires": [
+      [
+        "n_fn_csv"
+      ]
+    ]
+  },
+  {
+    "id": "n_fn_csv",
+    "type": "function",
+    "z": "tab_ekspor",
+    "name": "jadikan CSV",
+    "func": "const rows = msg.payload || [];\nconst cols = ['ts','device_id','v','i','p','pf','freq','kwh','relay','state','label_true','label_pred'];\nlet out = cols.join(',') + '\\n';\nfor (const r of rows) {\n  out += cols.map(c => (r[c] === null || r[c] === undefined) ? '' : r[c]).join(',') + '\\n';\n}\nmsg.payload = out;\nmsg.filename = 'export.csv';\nreturn msg;",
+    "outputs": 1,
+    "x": 580,
+    "y": 80,
+    "wires": [
+      [
+        "n_file_out"
+      ]
+    ]
+  },
+  {
+    "id": "n_file_out",
+    "type": "file",
+    "z": "tab_ekspor",
+    "name": "tulis /data/export.csv",
+    "filename": "/data/export.csv",
+    "filenameType": "str",
+    "appendNewline": "false",
+    "createDir": "false",
+    "encoding": "utf8",
+    "x": 800,
+    "y": 80,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "tab_supa",
+    "type": "tab",
+    "label": "cadangan_supabase",
+    "disabled": false,
+    "info": ""
+  },
+  {
+    "id": "grp_supa",
+    "type": "ui_group",
+    "name": "Cadangan Supabase (opsional)",
+    "tab": "tab_supa",
+    "order": 1,
+    "disp": true,
+    "width": 8,
+    "collapse": false
+  },
+  {
+    "id": "n_supa_note",
+    "type": "comment",
+    "z": "tab_supa",
+    "name": "CATATAN",
+    "info": "Cadangan Supabase OPSIONAL dan DEFAULT NONAKTIF.\nAktifkan hanya bila VPS + akun Supabase siap.\nToken lewat environment (JANGAN di flows.json).",
+    "x": 140,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "n_supa_inj",
+    "type": "inject",
+    "z": "tab_supa",
+    "name": "tiap jam",
+    "topic": "supa",
+    "payload": "",
+    "payloadType": "date",
+    "repeat": "3600",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0,
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "x": 140,
+    "y": 130,
+    "wires": [
+      [
+        "n_supa_fn"
+      ]
+    ]
+  },
+  {
+    "id": "n_supa_fn",
+    "type": "function",
+    "z": "tab_supa",
+    "name": "siapkan payload",
+    "func": "if (!env.get('HEMS_SUPABASE_ENABLED')) { return null; }\nconst key = env.get('HEMS_SUPABASE_KEY') || '';\nmsg.headers = { 'Content-Type': 'application/json', 'apikey': key,\n                'Authorization': 'Bearer ' + key };\nmsg.url = env.get('HEMS_SUPABASE_URL') || '';\nmsg.payload = { source: 'hems', ts: Math.floor(Date.now()/1000) };\nreturn msg;",
+    "outputs": 1,
+    "x": 360,
+    "y": 130,
+    "wires": [
+      [
+        "n_supa_http"
+      ]
+    ]
+  },
+  {
+    "id": "n_supa_http",
+    "type": "http request",
+    "z": "tab_supa",
+    "name": "POST Supabase",
+    "method": "POST",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTP": "",
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 580,
+    "y": 130,
+    "wires": [
+      []
+    ]
+  }
+]

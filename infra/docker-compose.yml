@@ -1,0 +1,69 @@
+# docker-compose.yml — HEMS (Mosquitto auth + Node-RED login + MySQL internal)
+# Acuan: docs/claude-rule/06 §1
+# MySQL SENGAJA tanpa "ports:" -> tidak terjangkau dari luar jaringan compose.
+name: hems
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: hems-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/passwd:/mosquitto/config/passwd:ro
+      - mosquitto_data:/mosquitto/data
+    networks: [hemsnet]
+
+  mysql:
+    image: mysql:8
+    container_name: hems-mysql
+    restart: unless-stopped
+    command: ["--default-authentication-plugin=caching_sha2_password", "--max-connections=100"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: UTC
+    volumes:
+      - ./mysql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./mysql/views.sql:/docker-entrypoint-initdb.d/02-views.sql:ro
+      - mysql_data:/var/lib/mysql
+    networks: [hemsnet]
+    # ports: TIDAK ADA (sengaja) - jangan tambahkan ke publik
+
+  nodered:
+    image: nodered/node-red:4.0
+    container_name: hems-nodered
+    restart: unless-stopped
+    ports:
+      - "1880:1880"
+    environment:
+      TZ: Asia/Jakarta
+      HEMS_MQTT_HOST: mosquitto
+      HEMS_MQTT_PORT: "1883"
+      HEMS_MQTT_USER: ${HEMS_MQTT_USER}
+      HEMS_MQTT_PASS: ${HEMS_MQTT_PASS}
+      HEMS_DB_HOST: mysql
+      HEMS_DB_NAME: ${MYSQL_DATABASE}
+      HEMS_DB_USER: ${MYSQL_USER}
+      HEMS_DB_PASS: ${MYSQL_PASSWORD}
+      # hash password editor dibuat dengan: node-red-admin hash-pw
+      HEMS_ADMIN_HASH: ${HEMS_ADMIN_HASH}
+    volumes:
+      - ../nodered:/data
+    depends_on:
+      - mosquitto
+      - mysql
+    networks: [hemsnet]
+
+volumes:
+  mosquitto_data:
+  mysql_data:
+
+networks:
+  hemsnet:
+    driver: bridge

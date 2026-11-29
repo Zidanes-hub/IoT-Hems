@@ -1,0 +1,88 @@
+{
+  "project": "Smart Plug IoT HEMS — Zidane & Doni (D3TK-48-GAB 01)",
+  "updated": "2026-11-29T23:45:00+07:00",
+  "kv": [
+    { "k": "Firmware", "v": "compile 0 error" },
+    { "k": "Flash", "v": "76% (1,0 MB)" },
+    { "k": "RAM", "v": "15% (49,7 KB)" },
+    { "k": "Dokumen", "v": "13 berkas" },
+    { "k": "Deadline PPT", "v": "Rabu 2 Des" }
+  ],
+  "groups": [
+    {
+      "name": "1. Dokumen & Perencanaan",
+      "items": [
+        { "n": "plan.md (acuan eksekusi, 19 bab)", "s": "done", "d": "441 baris, keputusan D1–D9" },
+        { "n": "Backup master plan v4.1", "s": "done", "d": "docs/master-plan-v4.1.md" },
+        { "n": "Halaman audit + render 3D", "s": "done", "d": "review/REVIEW-HEMS.html" },
+        { "n": "BOM komponen versi PDF", "s": "done", "d": "BOM-Komponen-HEMS.pdf (5 hlm)" },
+        { "n": "Keputusan alat D10", "s": "done", "d": "EasyEDA + CircuitLab + Onshape + Colab" },
+        { "n": "Gambaran besar desain", "s": "done", "d": "docs/design-overview.md" },
+        { "n": "Formulir ukur M1–M7", "s": "done", "d": "docs/casing-measure.md — siap diisi" },
+        { "n": "Paket 3 sirkuit CircuitLab", "s": "done", "d": "docs/circuitlab-3-sirkuit.md" },
+        { "n": "Panduan skematik EasyEDA", "s": "done", "d": "docs/easyeda-schematic-guide.md" },
+        { "n": "Daftar tautan tim", "s": "done", "d": "docs/links.md" }
+      ]
+    },
+    {
+      "name": "2. Firmware",
+      "items": [
+        { "n": "Install library (PubSub, Json, GFX, SH110X)", "s": "done", "d": "5 library terpasang" },
+        { "n": "main.cpp v3: 5 task pinned + FSM + sesi + trip", "s": "done", "d": "HEMS_Plug.ino 718 baris" },
+        { "n": "Compile untuk ESP32 DevKit", "s": "done", "d": "0 error · 76% flash · 15% RAM" },
+        { "n": "Uji logika di Wokwi (S1–S3)", "s": "todo", "d": "belum dijalankan" },
+        { "n": "Kirim ulang buffer offline", "s": "todo", "d": "todo v3.1" },
+        { "n": "Uji di hardware asli", "s": "blocked", "d": "menunggu PZEM datang" }
+      ]
+    },
+    {
+      "name": "3. Hardware & PCB",
+      "items": [
+        { "n": "BOM + estimasi anggaran", "s": "done", "d": "inti Rp 340–420 rb" },
+        { "n": "Viewer 3D casing — DESAIN ASLI (fix) + ekspor STL/OBJ", "s": "done", "d": "casing/index.html — identik dengan model asli, tanpa redesign" },
+        { "n": "Lembar dimensi exact untuk Fusion/SolidWorks", "s": "done", "d": "docs/casing-dimensions.md" },
+        { "n": "Remodel parametrik di Fusion/Onshape", "s": "todo", "d": "panduan: docs/onshape-build-steps.md (§1–§6)" },
+        { "n": "FeatureScript casing (kode CAD Onshape)", "s": "done", "d": "onshape/HEMS-Casing.fs — paste + Run, belum diuji" },
+        { "n": "Akun Onshape aktif (Student, privat)", "s": "done", "d": "Zidane Nugraha · dokumen HEMS-Casing-RevA belum dibuat" },
+        { "n": "Pesan PZEM-004T v3 10 A", "s": "todo", "d": "PRIORITAS — waktu tunggu terlama" },
+        { "n": "Beli stopkontak Schneider", "s": "todo", "d": "untuk diukur" },
+        { "n": "Ukur M1–M7", "s": "blocked", "d": "menunggu barang" },
+        { "n": "Skematik EasyEDA 2 sheet", "s": "todo", "d": "panduan sudah siap" },
+        { "n": "PCB layout (slot isolasi)", "s": "todo", "d": "setelah skematik beku" },
+        { "n": "Casing Onshape", "s": "blocked", "d": "butuh M1–M7" }
+      ]
+    },
+    {
+      "name": "4. Backend (kampus)",
+      "items": [
+        { "n": "DDL MySQL 3 tabel", "s": "done", "d": "plan.md §9.2" },
+        { "n": "Kontrak MQTT 9 topik", "s": "done", "d": "plan.md §8" },
+        { "n": "Klaim akun Node-RED", "s": "todo", "d": "baris 'Belum diambil'" },
+        { "n": "Klaim database MySQL", "s": "todo", "d": "ganti password setelah klaim" },
+        { "n": "Flow Node-RED + dashboard", "s": "todo", "d": "butuh akun" }
+      ]
+    },
+    {
+      "name": "5. LSTM (Pilar C)",
+      "items": [
+        { "n": "Rencana fitur & metrik", "s": "done", "d": "P/I/V/PF/Q, macro-F1" },
+        { "n": "Notebook Google Colab", "s": "todo", "d": "menghindari install TF lokal" },
+        { "n": "Dataset logging ≥ 7 hari", "s": "blocked", "d": "mulai 12 Des" }
+      ]
+    },
+    {
+      "name": "6. Keselamatan",
+      "items": [
+        { "n": "Checklist 220 V (A–E)", "s": "done", "d": "docs/checklist-safety-ac.md" },
+        { "n": "Tentukan pendamping uji AC", "s": "todo", "d": "gerbang wajib" }
+      ]
+    }
+  ],
+  "next": [
+    "Pesan PZEM-004T v3 (10 A) + stopkontak Schneider — prioritas hari ini",
+    "Klaim 1 akun Node-RED + 1 MySQL, lalu ganti password",
+    "Buat akun CircuitLab → kerjakan C1 (driver relay, ±20 menit)",
+    "Mulai skematik EasyEDA sheet LOGIC-LV (13 langkah)",
+    "Uji firmware v3 di Wokwi (paste HEMS_Plug.ino)"
+  ]
+}

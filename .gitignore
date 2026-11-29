@@ -1,0 +1,49 @@
+# --- rahasia & konfigurasi lokal ---
+.env
+.env.*
+!.env.example
+secrets.h
+firmware/include/secrets.h
+
+# --- PlatformIO ---
+.pio/
+.pioenvs/
+.piolibdeps/
+firmware/.pio/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+
+# --- data & hasil besar ---
+ml/data/*.csv
+ml/models/*.pt
+ml/models/*.h5
+ml/out/*
+!ml/out/.gitkeep
+infra/data/
+mysql-data/
+nodered/data/
+
+# --- laporan build firmware ---
+firmware/build/
+*.bin
+*.elf
+*.map
+
+# --- OS/IDE ---
+Thumbs.db
+desktop.ini
+.vscode/settings.json
+.DS_Store
+
+# --- kecuali templat ---
+!ml/out/contoh_hasil.txt

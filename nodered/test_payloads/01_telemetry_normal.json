@@ -1,0 +1,19 @@
+{
+  "_keterangan": "Telemetri normal: beban 10 W, relay ON, sesi berjalan. Untuk uji ingest.",
+  "voltage": 221.4,
+  "current": 0.046,
+  "power": 10.1,
+  "energy_kwh": 0.0123,
+  "pf": 0.62,
+  "freq": 50.0,
+  "relay": "ON",
+  "alarm": 0,
+  "sensor_ok": true,
+  "cost_rp": 17.8,
+  "uptime_s": 1234,
+  "ts": 1764547200,
+  "mode": "monitor",
+  "state": 0,
+  "session_kwh": 0.00512,
+  "session_rp": 7.4
+}
