@@ -12,7 +12,10 @@
 //              Part Studio -> Add custom feature -> HEMS Casing -> Run
 // =============================================================
 FeatureScript 3132;
-import(path : "onshape/std/common.fs", version : "3132.0");
+import(path : "onshape/std/geometry.fs", version : "3132.0");
+// CATATAN: yang benar adalah geometry.fs (bukan common.fs).
+// common.fs TIDAK mengekspor tipe dasar Length/Plane/Vector -> error
+// "No declaration found for type Length".
 
 // ---------------- helper ----------------
 function skRectOnPlane(context is Context, id is Id, p is Plane,

@@ -152,4 +152,26 @@ Tanda: `[VERIFIKASI]` = belum dipastikan, `[SEMENTARA]` = nilai sementara.
   (belum bisa diuji dari sini — menunggu hasil Run).
 - **TODO berikutnya:** paste v2 di Onshape → Commit → Run; `docker compose up`; uji MQTT.
 
+---
+
+## 2026-11-30 07:10 — Onshape: STL BERHASIL diimpor (milestone)
+
+- **Selesai:** `hems-casing-EXACT.stl` (ekspor dari `casing/index.html`) berhasil diimpor ke
+  Onshape → Part Studio baru **`hems-casing-EXACT`** (fitur `Import 1`).
+  Notifikasi Onshape: `Uploaded ✓`, `Translated ✓`, `Post-processing done ✓`,
+  tetapi **"Parts with faults have been imported"**.
+- **Fakta teknis:** hasil impor = **62 part mesh** (bukan 1 solid). Ini **normal**, karena model
+  asli disusun dari banyak primitif terpisah (panel, soket, PCB, modul) yang saling tumpang tindih.
+- **Yang SUDAH bisa dilakukan:** melihat, memutar, menyembunyikan part, dan **Measure**
+  (validasi 233 × 108 × 49,6 mm) — cukup untuk lampiran laporan & presentasi.
+- **Yang BELUM:** model ini **bukan solid parametrik** dan **belum tentu manifold** → belum bisa
+  di-fillet/ubah ukuran, dan **belum boleh langsung dicetak 3D**.
+- **Opsi lanjutan (belum dikerjakan):**
+  1. `Boolean → Union` semua part di Onshape → jadi 1 bodi (mungkin gagal di area faults),
+  2. atau remodel parametrik (FeatureScript masih error di blok `precondition`;
+     jalur paling pasti: klik **"New feature"** di Feature Studio lalu pakai header yang benar),
+  3. atau desain ulang di Onshape/Tinkercad memakai `docs/casing-dimensions.md` sebagai acuan.
+- **Catatan:** `HEMS-Casing.fs` juga sudah terunggah sebagai lampiran dokumen (bukan Feature Studio) —
+  tidak berbahaya, boleh dibiarkan.
+
 | Arduino CLI (cadangan) | 1.6.0, core `esp32 3.3.12` |
