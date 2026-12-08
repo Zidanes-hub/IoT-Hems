@@ -4,6 +4,10 @@
 > **Kenapa EasyEDA:** cloud, otomatis tersimpan, bisa dibagikan ke tim, langsung ke JLCPCB, ada 3D preview.
 > **Target:** 1 proyek = 2 sheet (`POWER-AC` + `LOGIC-LV`), siap dilanjut ke PCB setelah ukur M1–M7.
 > Versi 1.0 · 29 Nov 2026
+>
+> 📌 **Mulai dari sini:** `hardware/easyeda/SKEMATIK_BUILD_SHEET.md` — daftar komponen + **tabel sambungan net-by-net (1 baris = 1 kabel)**.
+> Panduan ini tetap berguna untuk penjelasan *kenapa*; build sheet untuk *apa yang diklik*.
+> Lanjutan PCB: `hardware/easyeda/PCB_FLOORPLAN.md` (112×84, zona AC/LV, koordinat modul).
 
 ---
 

@@ -1,0 +1,2 @@
+HEMS casing polosan. Satuan mm. BASE = cangkang belakang. LID = cangkang depan (orientasi cetak, panel depan di meja). RAKIT = posisi terpasang. Ukuran bukaan bergantung barang asli: VERIFIKASI sebelum cetak.
+Parameter: lebar 233, tinggi 108, dalam 49.6, tebal 2.4, split 25.6.

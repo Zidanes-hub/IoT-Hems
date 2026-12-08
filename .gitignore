@@ -47,3 +47,11 @@ desktop.ini
 
 # --- kecuali templat ---
 !ml/out/contoh_hasil.txt
+
+# --- tambahan ---
+passwd
+*.pwd
+pwfile
+*_cred.json
+*.zip
+firmware/legacy_arduino/**/build/

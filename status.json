@@ -1,6 +1,6 @@
 {
   "project": "Smart Plug IoT HEMS — Zidane & Doni (D3TK-48-GAB 01)",
-  "updated": "2026-11-29T23:45:00+07:00",
+  "updated": "2026-11-30T07:56:00+07:00",
   "kv": [
     { "k": "Firmware", "v": "compile 0 error" },
     { "k": "Flash", "v": "76% (1,0 MB)" },
@@ -47,8 +47,8 @@
         { "n": "Pesan PZEM-004T v3 10 A", "s": "todo", "d": "PRIORITAS — waktu tunggu terlama" },
         { "n": "Beli stopkontak Schneider", "s": "todo", "d": "untuk diukur" },
         { "n": "Ukur M1–M7", "s": "blocked", "d": "menunggu barang" },
-        { "n": "Skematik EasyEDA 2 sheet", "s": "todo", "d": "panduan sudah siap" },
-        { "n": "PCB layout (slot isolasi)", "s": "todo", "d": "setelah skematik beku" },
+        { "n": "Skematik EasyEDA 2 sheet", "s": "todo", "d": "lembar kerja rinci siap: hardware/easyeda/SKEMATIK_BUILD_SHEET.md" },
+        { "n": "PCB layout (slot isolasi)", "s": "todo", "d": "panduan siap: hardware/easyeda/PCB_FLOORPLAN.md (112×84, zona AC/LV)" },
         { "n": "Casing Onshape", "s": "blocked", "d": "butuh M1–M7" }
       ]
     },
