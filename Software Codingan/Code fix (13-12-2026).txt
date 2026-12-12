@@ -1,0 +1,163 @@
+#include <WiFi.h>
+#include <HTTPClient.h>
+
+const char* SSID = "Tuan Muda Apip";
+const char* PASS = "akusayangsamakamu";
+const char* URL_TELEMETRY = "http://192.168.100.143:1880/api/telemetry";
+const char* URL_CMD       = "http://192.168.100.143:1880/api/cmd";
+const char* URL_RELAY     = "http://192.168.100.143:1880/api/relay";
+const int RELAY_PIN = 26;
+
+QueueHandle_t qRelay;       // Task Cmd / Button -> Task Relay
+SemaphoreHandle_t mtxNet;   // satu HTTP pada satu waktu
+TaskHandle_t hTele;         // handle untuk bangun cepat TaskTelemetry
+volatile bool relayOn = false;
+volatile uint32_t ignoreCmdUntil = 0;
+
+TimerHandle_t timerOff;
+volatile bool autoOff = false;
+const uint32_t AUTO_OFF_MS = 30000;
+
+const int BTN_PIN = 4;
+SemaphoreHandle_t semBtn;
+
+void IRAM_ATTR isrTombol() {
+  BaseType_t w = pdFALSE;
+  xSemaphoreGiveFromISR(semBtn, &w);
+  if (w) portYIELD_FROM_ISR();
+}
+
+void TaskButton(void*) {      // prio 4: debounce + ubah status relay
+  for (;;) {
+    xSemaphoreTake(semBtn, portMAX_DELAY);
+    vTaskDelay(pdMS_TO_TICKS(50));                 // debounce
+    if (digitalRead(BTN_PIN) == LOW) {
+      bool baru = !relayOn;
+      autoOff = false;                             // aksi manual menang atas cut-off
+      ignoreCmdUntil = millis() + 3000;            // abaikan perintah basi dari Node-RED
+      xQueueSend(qRelay, &baru, 0);                // relay berubah SEGERA
+      Serial.println(String("tombol -> relay ") + (baru ? 1 : 0));
+      if (xSemaphoreTake(mtxNet, pdMS_TO_TICKS(3000))) {   // sinkron setelahnya
+        HTTPClient h;
+        h.setTimeout(3000);
+        h.begin(URL_RELAY);
+        h.addHeader("Content-Type", "application/json");
+        h.POST(baru ? "{\"relay\":1}" : "{\"relay\":0}");
+        h.end();
+        xSemaphoreGive(mtxNet);
+      }
+    }
+    xSemaphoreTake(semBtn, 0);                     // buang sisa bounce
+    vTaskDelay(pdMS_TO_TICKS(500));
+  }
+}
+
+void onTimerOff(TimerHandle_t) {
+  autoOff = true;
+  relayOn = false;
+  digitalWrite(RELAY_PIN, LOW);
+  Serial.println("timer: AUTO OFF");
+}
+
+void TaskCmd(void*) {       // prio 2: ambil perintah tiap 1 s
+  for (;;) {
+    if (WiFi.status() == WL_CONNECTED && xSemaphoreTake(mtxNet, pdMS_TO_TICKS(1000))) {
+      HTTPClient http;
+      http.setTimeout(3000);
+      http.begin(URL_CMD);
+      int code = http.GET();
+      if (code == 200) {
+        bool on = http.getString().indexOf("\"relay\":1") >= 0;
+        if (millis() >= ignoreCmdUntil) xQueueSend(qRelay, &on, 0);
+      } else {
+        Serial.println("GET gagal: " + String(code));   // tidak mengirim apa pun
+      }
+      http.end();
+      xSemaphoreGive(mtxNet);
+
+      if (autoOff && xSemaphoreTake(mtxNet, pdMS_TO_TICKS(3000))) {
+        HTTPClient h;
+        h.setTimeout(3000);
+        h.begin(URL_RELAY);
+        h.addHeader("Content-Type", "application/json");
+        if (h.POST("{\"relay\":0}") == 200) autoOff = false;
+        h.end();
+        xSemaphoreGive(mtxNet);
+      }
+    }
+    vTaskDelay(pdMS_TO_TICKS(800));
+  }
+}
+
+void TaskRelay(void*) {     // prio 3: pemegang GPIO26
+  bool on;
+  for (;;) {
+    bool prev = relayOn;
+    if (xQueueReceive(qRelay, &on, pdMS_TO_TICKS(10000)) != pdTRUE) on = false;
+    bool cmdAsli = on;               // perintah asli dari Node-RED / tombol
+    if (autoOff && on) on = false;   // tahan sampai Node-RED balik ke 0
+    if (!cmdAsli) autoOff = false;   // bersihkan hanya setelah Node-RED = 0
+    relayOn = on;
+    digitalWrite(RELAY_PIN, relayOn ? HIGH : LOW);
+    if (!prev && relayOn) xTimerStart(timerOff, 0);
+    if (prev && !relayOn) xTimerStop(timerOff, 0);
+    Serial.println(String("relay=") + (relayOn ? 1 : 0));
+    if (prev != relayOn) xTaskNotifyGive(hTele);   // kirim status segera saat berubah
+  }
+}
+
+void TaskTelemetry(void*) { // prio 1: kirim tiap 5 s atau segera saat status berubah
+  for (;;) {
+    float p = 5.0 + random(-10, 10) / 10.0;   // data palsu
+    String j = "{\"voltage\":220.0,\"current\":" + String(p / 220.0, 3) +
+               ",\"power\":" + String(p, 1) +
+               ",\"energy_kwh\":0.001,\"pf\":0.95,\"freq\":50.0,\"relay\":" +
+               String(relayOn ? "true" : "false") +
+               ",\"alarm\":false,\"sensor_ok\":false,\"cost_rp\":0,\"uptime_s\":" +
+               String(millis() / 1000) + ",\"mode\":\"dummy\"}";
+    if (WiFi.status() == WL_CONNECTED && xSemaphoreTake(mtxNet, pdMS_TO_TICKS(3000))) {
+      HTTPClient http;
+      http.setTimeout(3000);
+      http.begin(URL_TELEMETRY);
+      http.addHeader("Content-Type", "application/json");
+      int code = http.POST(j);
+      if (code < 0) {
+        http.end();
+        vTaskDelay(pdMS_TO_TICKS(300));
+        http.setTimeout(3000);
+        http.begin(URL_TELEMETRY);
+        http.addHeader("Content-Type", "application/json");
+        code = http.POST(j);
+      }
+      Serial.println("POST " + String(code) + " rssi=" + String(WiFi.RSSI()));
+      http.end();
+      xSemaphoreGive(mtxNet);
+    }
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(5000));
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(RELAY_PIN, OUTPUT);
+  digitalWrite(RELAY_PIN, LOW);        // relay OFF saat boot
+  WiFi.begin(SSID, PASS);
+  WiFi.setSleep(false);                // matikan hemat daya Wi-Fi (kurangi latensi)
+  while (WiFi.status() != WL_CONNECTED) { delay(500); Serial.print("."); }
+  Serial.println("\nWiFi OK: " + WiFi.localIP().toString());
+
+  timerOff = xTimerCreate("timerOff", pdMS_TO_TICKS(AUTO_OFF_MS), pdFALSE, NULL, onTimerOff);
+
+  semBtn = xSemaphoreCreateBinary();
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(BTN_PIN), isrTombol, FALLING);
+
+  qRelay = xQueueCreate(5, sizeof(bool));
+  mtxNet = xSemaphoreCreateMutex();
+  xTaskCreatePinnedToCore(TaskButton,    "TaskButton",    8192, NULL, 4, NULL,   1);
+  xTaskCreatePinnedToCore(TaskRelay,     "TaskRelay",     4096, NULL, 3, NULL,   1);
+  xTaskCreatePinnedToCore(TaskCmd,       "TaskCmd",       8192, NULL, 2, NULL,   1);
+  xTaskCreatePinnedToCore(TaskTelemetry, "TaskTelemetry", 8192, NULL, 1, &hTele, 1);
+}
+
+void loop() { vTaskDelete(NULL); }
